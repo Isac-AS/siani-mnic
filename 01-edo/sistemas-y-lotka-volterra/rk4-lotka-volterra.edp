@@ -1,0 +1,60 @@
+// SISTEMA MODELIZACION VOLTERRA
+
+
+real X,XF,XI,N,h;
+XF=10;
+XI=0;
+N=100;
+h=(XF-XI)/N;
+cout << " h = " <<h <<endl; 
+
+func real f1(real X,real Y1,real Y2) { return (Y1-0.5*Y1*Y2);}  
+func real f2(real X,real Y1,real Y2) { return (-2*Y2+0.25*Y1*Y2);}   
+
+
+real k11,k21,k12,k22,k13,k23,k14,k24,Z1,Z2;
+
+
+real Y1=10;
+real Y2=5;
+
+X=XI;
+
+while(X<=XF) {    
+
+k11=f1(X,Y1,Y2);
+k21=f2(X,Y1,Y2);
+
+X=X+0.5*h;
+
+Z1=Y1+0.5*h*k11;
+Z2=Y2+0.5*h*k21;
+k12=f1(X,Z1,Z2);
+k22=f2(X,Z1,Z2);
+
+Z1=Y1+0.5*h*k12;
+Z2=Y2+0.5*h*k22;
+k13=f1(X,Z1,Z2);
+k23=f2(X,Z1,Z2);
+
+X=X+0.5*h;
+Z1=Y1+h*k13;
+Z2=Y2+h*k23;
+k14=f1(X,Z1,Z2);
+k24=f2(X,Z1,Z2);
+
+Y1=Y1+h*(k11+2*k12+2*k13+k14)/6;
+Y2=Y2+h*(k21+2*k22+2*k23+k24)/6;
+
+cout << " x = " <<X<<endl; 
+        cout << " y1 = " <<Y1<<endl; 
+ 	cout << " y2 = " <<Y2<<endl; 
+  
+
+ofstream dataunit ( "solucionnumericay1.txt",append);
+dataunit << "  " << X
+         << "  " << Y1 << "\n";
+
+      }
+
+// SI NO SE BORRA FICHERO SALIDA Y SE EJECUTA DE NUEVO en fichero tabla de la solucion numerica sale repetido, hay que eliminar ultimas lineas 

@@ -1,0 +1,42 @@
+#+TITLE: Cómo leer los programas de Runge–Kutta
+#+OPTIONS: toc:nil
+
+* ¿Qué es una EDO y por qué se usa un vector?
+
+Una ecuación diferencial ordinaria relaciona una función de una variable con sus derivadas. En estos ejercicios la variable es el tiempo. El orden indica la derivada más alta que aparece. Para iniciar la integración de b hacen falta la posición inicial y su primera derivada. Para c se necesita además la segunda. Conocer solo el valor inicial de la función dejaría indeterminada su evolución.
+
+En b, si el estado es \((y,v)\), su pendiente es \((v,y'')\). El programa calcula \(y''\) a partir de la ecuación. En c se añade \(a=y''\) y la pendiente pasa a ser \((v,a,y''')\). Así se puede usar el mismo integrador para ambos problemas.
+
+* ¿Qué estima RK4?
+
+Una única pendiente inicial describe la tangente, pero la pendiente cambia durante el paso. RK4 hace dos predicciones sucesivas en el punto medio y una en el extremo. Después suma las cuatro pendientes con pesos \(1/6,1/3,1/3,1/6\). Por ejemplo, en c el estado inicial es \((1,2,0)\) y la pendiente inicial vale \((2,0,5)\). Con el paso del libro, \(h=0.2\), la primera estimación intermedia es \((1.2,2,0.5)\) en \(t=0.1\). Allí se evalúa la segunda pendiente. Este cálculo actualiza simultáneamente todas las componentes.
+
+* Lectura de los programas
+
+Las columnas indican las líneas de [[file:apartado-b.edp][b]] y [[file:apartado-c.edp][c]]. Las etapas proceden de las plantillas del tema de segundo y tercer orden. En =kij=, el primer índice identifica la componente y el segundo la etapa. Así, =k23= es la pendiente de la segunda componente en la tercera etapa.
+
+| b | c | Operación |
+|---+---+-----------|
+| 1–3 | 1–3 | Identifica la plantilla y fija los extremos y el número de intervalos del libro. |
+| 5–6 | 5–7 | La primera función devuelve la velocidad. En b, la segunda devuelve la aceleración despejada. En c, la segunda devuelve Y3 y la tercera despeja la derivada de mayor orden. |
+| 7–9 | 8–10 | Evalúa la referencia analítica en el instante indicado. |
+| 11–14 | 12–15 | Fija doce cifras significativas e imprime los datos del problema. |
+| 16–18 | 17–19 | Empieza con un paso por intervalo. Si falla la comprobación final, duplica el número de subpasos y vuelve al principio. |
+| 19–21 | 20–22 | Calcula el número de pasos y su longitud; reinicia el tiempo y las componentes según los datos iniciales. |
+| 22–24 | 23–25 | Reserva las pendientes y estados intermedios Z, y registra el primer valor de y. |
+| 25–26 | 26–27 | Ejecuta exactamente N pasos completos. |
+| 27–28 | 28–30 | Primera etapa: cada línea evalúa una componente en el estado inicial del paso. |
+| 30 | 32 | Sitúa X en el punto medio. |
+| 32–35 | 34–40 | Segunda etapa: cada Z se obtiene desde su Y con medio paso de la primera pendiente. Las líneas siguientes evalúan las funciones en ese estado provisional. |
+| 37–40 | 42–48 | Tercera etapa: vuelve a calcular cada Z desde su Y con la segunda pendiente y evalúa otra vez en el mismo tiempo medio. |
+| 42–46 | 50–57 | Cuarta etapa: avanza el otro medio paso en tiempo, calcula cada Z con un paso completo de la tercera pendiente y evalúa las pendientes finales. |
+| 48–49 | 59–62 | Actualiza cada Y con las cuatro pendientes de su propia componente y pesos 1, 2, 2, 1 divididos por seis. |
+| 50 | 63 | Guarda Y1 cuando el subpaso termina en un nodo pedido. |
+| 53–59 | 66–72 | Inicia el máximo y el contador en cero. Para cada nodo calcula el tiempo y la referencia, actualiza el error máximo y suma una coincidencia si ambos redondeos son iguales. |
+| 61–63 | 74–76 | Imprime los indicadores y decide si todos los redondeos coinciden con error máximo inferior a 0.00005. |
+| 64–69 | 77–82 | En el ensayo inicial y en el aceptado muestra por nodo el tiempo, la aproximación, el valor exacto y el error absoluto. |
+| 73 | 86 | La aserción señala un fallo si ningún ensayo alcanzó la precisión pedida. |
+
+* ¿Qué se consigue?
+
+Se obtiene una aproximación de la trayectoria incluso cuando el integrador solo conoce el campo y el estado inicial. La solución analítica permite medir cuánta precisión se gana al refinar. En b bastan diez pasos. En c, los quince pasos iniciales reproducen el crecimiento pero no las cuatro cifras decimales exigidas en todos los nodos; sesenta pasos permiten justificarlas en los dieciséis puntos pedidos.

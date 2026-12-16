@@ -1,0 +1,83 @@
+#+TITLE: Runge–Kutta de cuarto orden para EDO de orden superior
+#+SUBTITLE: Ejercicio 3 · Apartados b y c
+#+OPTIONS: toc:nil num:nil author:nil date:nil ^:{}
+#+LATEX_CLASS_OPTIONS: [a4paper,11pt]
+#+LATEX_HEADER: \usepackage[margin=2.2cm]{geometry}
+#+LATEX_HEADER: \usepackage{fvextra}
+#+LATEX_HEADER: \RecustomVerbatimEnvironment{verbatim}{Verbatim}{fontsize=\small,breaklines=true}
+
+* Planteamiento
+
+Se busca reproducir cuatro decimales de \(y(t)\) en todos los nodos del enunciado. El apartado b permite hacerlo con el paso indicado, \(h=0.1\). El c exige subdividir cada intervalo de \(0.2\) en cuatro pasos de \(0.05\).
+
+** De la ecuación al sistema
+
+En el apartado b se tiene \(t^2y''-2ty'+2y=t^3\ln t\), con \(y(1)=1\), \(y'(1)=0\) y \(1\le t\le2\). Al escribir \(u=(y,y')\) y despejar la derivada de mayor orden se obtiene
+\[
+ u'=\left(u_2,\;\frac{2t u_2-2u_1}{t^2}+t\ln t\right).
+\]
+La referencia del enunciado es \(y_b(t)=7t/4+t^3\ln(t)/2-3t^3/4\).
+
+En el apartado c se tiene \(y'''+2y''-y'-2y=e^t\), con \(y(0)=1\), \(y'(0)=2\), \(y''(0)=0\) y \(0\le t\le3\). Para \(u=(y,y',y'')\),
+\[
+ u'=(u_2,\;u_3,\;e^t-2u_3+u_2+2u_1).
+\]
+La referencia es \(y_c(t)=(43/36+t/6)e^t+e^{-t}/4-4e^{-2t}/9\).
+En las fórmulas, \(u_1=y\); en FreeFEM, las variables =Y1=, =Y2= y, en el apartado c, =Y3= representan las componentes en ese orden.
+
+** Avance y criterio de verificación
+
+Para el sistema \(u'=f(t,u)\), cada paso parte de \((t,u)\). RK4 evalúa las pendientes vectoriales
+\begin{align*}
+k_1 &= f(t,u), & k_2 &= f(t+h/2,u+h k_1/2),\\
+k_3 &= f(t+h/2,u+h k_2/2), & k_4 &= f(t+h,u+h k_3).
+\end{align*}
+El nuevo estado es \(u+h(k_1+2k_2+2k_3+k_4)/6\). La solución exacta se usa solo después, para medir el error.
+
+En cada nodo original se compara el redondeo de ambos valores a cuatro decimales. Además se exige que el máximo de \(|y_{\rm RK4}-y_{\rm exacta}|\) sea inferior a \(0.00005\). Comprobar el redondeo importa: dos números muy cercanos pueden caer a lados distintos de una frontera de redondeo.
+
+#+LATEX: \clearpage
+* Apartado b · Resultado con el paso del enunciado
+
+Los 11 valores de \(y\) coinciden a cuatro decimales. El mayor error absoluto se alcanza en \(t=2\): RK4 da \(0.272582373137\) y la referencia es \(0.272588722240\). Ambos valores se presentan como *0.2726*. La captura recoge los datos de entrada y los resultados de la ejecución de FreeFEM en los once nodos.
+
+#+ATTR_LATEX: :width 0.96\linewidth
+[[file:capturas/b-1.png]]
+
+#+LATEX: \clearpage
+* Apartado c · Resultado con el paso del enunciado
+
+Con \(h=0.2\) solo 3 de los 16 nodos coinciden a cuatro decimales. En \(t=3\), por ejemplo, se obtiene \(34.0440\) frente al valor exacto redondeado \(34.0452\). La discrepancia justifica repetir la integración con un paso menor.
+
+#+ATTR_LATEX: :width 0.96\linewidth
+[[file:capturas/c-1.png]]
+
+#+LATEX: \clearpage
+* Apartado c · Refinamiento y resultado final
+
+Cada fila compara los mismos 16 instantes \(0,0.2,\ldots,3\), aunque cambie el paso interno.
+
+| Paso interno | Pasos hasta \(t=3\) | Error absoluto máximo | Redondeos iguales |
+|--------------+---------------------+-----------------------+-------------------|
+|          0.2 |                  15 |            0.00121468 |              3/16 |
+|          0.1 |                  30 |            0.00008349 |             13/16 |
+|         0.05 |                  60 |            0.00000547 |             16/16 |
+
+Al dividir el paso por dos, el error máximo se reduce por factores de 14.5 y 15.3, próximos al factor \(2^4=16\) esperado para el error global de RK4 en este problema suave. Con \(h=0.05\), RK4 da \(34.0451660824\) en \(t=3\), que redondea a *34.0452*. La comprobación cubre los nodos solicitados y la componente \(y\).
+
+#+ATTR_LATEX: :width 0.96\linewidth
+[[file:capturas/c-2.png]]
+
+#+LATEX: \clearpage
+* Programa del apartado b
+
+Ejecutar desde el directorio de la entrega con =FreeFem++-nw -v 0 apartado-b.edp=. Plantilla del tema: =rk4-segundo-orden.edp=. Se conservan sus cuatro etapas explícitas y su actualización de cada componente. El contador de pasos asegura que el último paso termine en el extremo del intervalo. La tabla de consola permite comparar cada resultado con la solución exacta.
+
+#+INCLUDE: "apartado-b.edp" src C++
+
+#+LATEX: \clearpage
+* Programa del apartado c
+
+Ejecutar con =FreeFem++-nw -v 0 apartado-c.edp=. Plantilla del tema: =rk4-tercer-orden.edp=. La variable =sub= cuenta los pasos internos por intervalo del libro. La aserción final señala un fallo si ningún refinamiento satisface ambos criterios.
+
+#+INCLUDE: "apartado-c.edp" src C++

@@ -1,0 +1,97 @@
+
+// Caracteristicas + correccion incremental de presion + proyeccion L2.
+// Geometria, velocidad de entrada, viscosidad y horizonte del adjunto.
+// p es presion cinematica (m2/s2). P1 continuo para u,v,p,phi.
+
+
+border a0(t=1,0){x=0;y=t;label=1;}
+border a1(t=0,2){x=t;y=0;label=2;}
+border a2(t=0,-0.5){x=2;y=t;label=2;}
+border a3(t=2,20){x=t;y=-0.5;label=2;}
+border a4(t=-0.5,1){x=20;y=t;label=3;}
+border a5(t=1,0){x=20*t;y=1;label=4;}
+
+int n=1;
+mesh Th=buildmesh(a0(3*n)+a1(20*n)+a2(10*n)
+                +a3(150*n)+a4(5*n)+a5(100*n));
+
+fespace Vh(Th,P1);
+fespace Qh(Th,P0);
+Vh u=0,v=0,p=0,us=0,vs=0,phi=0,w,uold,vold,fu,fv;
+Qh hh=hTriangle;
+
+real nu=0.000016;
+real uEntrada=4.;
+real t=0.,tmax=5.,dt=0.01,dtMax=0.01;
+real cflObjetivo=0.80;
+real area=int2d(Th)(1.);
+int iter=0;
+
+// Salida label 3: condicion natural de difusion en ambos predictores.
+// Entrada uniforme del adjunto; prevalece la pared en sus esquinas.
+
+problem momentumX(us,w,solver=UMFPACK)=
+ int2d(Th)(us*w/dt+nu*(dx(us)*dx(w)+dy(us)*dy(w)))
+ -int2d(Th)((fu/dt-dx(p))*w)
+ +on(1,us=uEntrada)+on(2,4,us=0);
+
+problem momentumY(vs,w,solver=UMFPACK)=
+ int2d(Th)(vs*w/dt+nu*(dx(vs)*dx(w)+dy(vs)*dy(w)))
+ -int2d(Th)((fv/dt-dy(p))*w)
+ +on(1,2,4,vs=0);
+
+// Delta(phi)=div(U*)/dt; phi=0 en salida, Neumann homogeneo en resto.
+
+problem pressureCorrection(phi,w,solver=UMFPACK)=
+ int2d(Th)(dx(phi)*dx(w)+dy(phi)*dy(w))
+ +int2d(Th)((dx(us)+dy(vs))*w/dt)
+ +on(3,phi=0);
+
+problem projectX(u,w,solver=UMFPACK)=
+ int2d(Th)(u*w)-int2d(Th)((us-dt*dx(phi))*w)
+ +on(1,u=uEntrada)+on(2,4,u=0);
+
+problem projectY(v,w,solver=UMFPACK)=
+ int2d(Th)(v*w)-int2d(Th)((vs-dt*dy(phi))*w)
+ +on(1,2,4,v=0);
+
+
+while(t<tmax-1.e-12){
+ 
+Qh rateCourant=sqrt(u*u+v*v)/hh;
+ dt=dtMax;
+ 
+ while(dt*rateCourant[].max>cflObjetivo)dt=dt/2.;
+ dt=min(dt,tmax-t);
+ uold=u;vold=v;
+ fu=convect([uold,vold],-dt,uold);
+ fv=convect([uold,vold],-dt,vold);
+
+ momentumX;
+ momentumY;
+ pressureCorrection;
+ p=p+phi;
+ projectX;
+ projectY;
+
+ t=t+dt;iter=iter+1;
+ 
+if(iter==1 || iter%20==0 || t>=tmax-1.e-12){
+  Qh speed=sqrt(u*u+v*v),courant=dt*speed/hh;
+  real rel=sqrt(int2d(Th)((u-uold)^2+(v-vold)^2)
+               /max(1.e-20,int2d(Th)(u*u+v*v)));
+  real divnorm=sqrt(int2d(Th)((dx(u)+dy(v))^2)/area);
+  real qin=-int1d(Th,1)(u*N.x+v*N.y);
+  real qout=int1d(Th,3)(u*N.x+v*N.y);
+  cout<<"t="<<t<<" dt="<<dt<<" Umax(P0)="<<speed[].max
+      <<" CFL(P0)="<<courant[].max<<" cambio="<<rel
+      <<" divRMS="<<divnorm<<" Qin="<<qin<<" Qout="<<qout<<endl;
+plot([u,v],value=1,wait=0,cmm="Velocidad t="+t+" s");
+ }
+}
+
+// La divergencia discreta
+// no es exactamente nula. Comprobar malla y paso para resultados precisos,
+// especialmente con esta viscosidad y la entrada uniforme discontinua
+// en las esquinas
+

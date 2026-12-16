@@ -1,0 +1,172 @@
+// WIFI: EQUIVALENTE TEMPORAL NEWMARK DEL HELMHOLTZ ORIGINAL
+// Geometria, malla, semilla 900, campos aleatorios y condiciones originales.
+// Modelo academico: sin unidades fisicas SI especificadas.
+// Q=k^2/(1+(wallreflexion+wallabsorption)*wall())^2.
+// Original: Delta(U)+Q*U=0; U=1 en label 2; Neumann natural en el exterior.
+// Convencion U*exp(+i*omega*t): m=Re(Q)/omega^2, d=-Im(Q)/omega.
+// Entonces m*u_tt+d*u_t-Delta(u)=0 tiene el mismo limite armonico.
+// Newmark beta=1/4, gamma=1/2. La parte imaginaria es -2*<u*sin>.
+// Se conserva la aleatoriedad del original; no es una calibracion WIFI real.
+// Helmholtz NO inicializa ni modifica Newmark; valida el campo y su parada.
+verbosity=0;
+real pi0=acos(-1.0), omega=1.0;
+real beta=0.25, gamma=0.5;
+// Aumentar a 512 reduce aproximadamente por cuatro el error temporal armonico.
+int pasosPeriodo=256;
+real periodo=2*pi0/omega, dt=periodo/pasosPeriodo;
+int periodosMin=64, periodosMax=512, nRampa=8;
+int posicionInicial=1, posicionFinal=7;
+bool mostrarTransitorio=true; // campo real durante el arranque
+bool pausaGraficos=true; // pulsar una tecla en cada figura; false para ejecucion continua
+int periodosBloque=8; // Fourier sobre bloques completos: filtra transitorios residuales
+real toleranciaPeriodica=0.01; // cambio L2 entre bloques inferior al 1%
+real toleranciaComparacion=0.01; // diferencia L2 con Helmholtz inferior al 1%
+ofstream resumen("wifi_Newmark_comparacion.csv");
+resumen << "posicion;y_emisor;vertices;periodos;convergido;error_periodico;error_L2_fasor;error_L2_intensidad;max_intensidad_Newmark;max_intensidad_Helmholtz" << endl;
+real a = 40, b = 40, c = 0.5;
+border a00(t=0, 1) {x=a*t; y=0; label=1;}
+border a10(t=0, 1) {x=a; y=b*t; label=1;}
+border a20(t=1, 0) {x=a*t; y=b; label=1;}
+border a30(t=1, 0) {x=0; y=b*t; label=1;}
+border a01(t=0, 1) {x=c+(a-c*2)*t; y=c; label=1;}
+border a11(t=0, 1) {x=a-c; y=c+(b-c*2)*t; label=1;}
+border a21(t=1, 0) {x=c+(a-c*2)*t; y=b-c; label=1;}
+border a31(t=1, 0) {x=c; y=c+(b-c*2)*t; label=1;}
+
+real p = 5, q = 20, d = 34, e = 1;
+border b00(t=0, 1) {x=p+d*t; y=q; label=3;}
+border b10(t=0, 1) {x=p+d; y=q+e*t; label=3;}
+border b20(t=1, 0) {x=p+d*t; y=q+e; label=3;}
+border b30(t=1, 0) {x=p; y=q+e*t; label=3;}
+
+real r = 30, s =1 , j = 1, u = 15;
+border c00(t=0, 1) {x=r+j*t; y=s; label=3;}
+border c10(t=0, 1) {x=r+j; y=s+u*t; label=3;}
+border c20(t=1, 0) {x=r+j*t; y=s+u; label=3;}
+border c30(t=1, 0) {x=r; y=s+u*t; label=3;}
+
+int n=13; // refinamiento del archivo original
+mesh Sh = buildmesh(a00(10*n) + a10(10*n) + a20(10*n) + a30(10*n)
+    + a01(10*n) + a11(10*n) + a21(10*n) + a31(10*n)
+    + b00(5*n) + b10(5*n) + b20(5*n) + b30(5*n)
+    + c00(5*n) + c10(5*n) + c20(5*n) + c30(5*n));
+
+int bx;
+for (bx = 1; bx <= posicionFinal; bx++){
+    border C(t=0, 2*pi){x=2+cos(t); y=bx*5+sin(t); label=2;}
+
+    mesh Th = buildmesh(a00(10*n) + a10(10*n) + a20(10*n) + a30(10*n)
+        + a01(10*n) + a11(10*n) + a21(10*n) + a31(10*n) + C(10)
+        + b00(5*n) + b10(5*n) + b20(5*n) + b30(5*n)
+        + c00(5*n) + c10(5*n) + c20(5*n) + c30(5*n));
+fespace Vh(Th, P1);
+func real wall() {
+   if (Th(x,y).region == Th(0.5,0.5).region || Th(x,y).region == Th(7,20.5).region || Th(x,y).region == Th(30.5,2).region) { return 1; }
+   else { return 0; }
+}
+
+
+randinit(900);
+Vh wallreflexion=randreal1();
+Vh<complex> wallabsorption=randreal1()*0.5i;
+Vh k=6;
+if(bx<posicionInicial) continue; // conservar consumo aleatorio de posiciones previas
+// Coeficientes evaluados en los puntos de integracion, como en el original.
+// NO proyectar Q, masa o amortiguamiento en otro espacio: alteraria el modelo.
+func coefQ=k^2/(1+(wallreflexion+wallabsorption)*wall())^2;
+func masa=real(coefQ)/(omega*omega);
+func amort=-imag(coefQ)/omega;
+Vh<complex> UH,WH;
+solve referencia(UH,WH,solver=UMFPACK)
+ =int2d(Th)(coefQ*UH*WH-(dx(UH)*dx(WH)+dy(UH)*dy(WH)))
+ +on(2,UH=1);
+Vh urH=real(UH),uiH=imag(UH);
+real normaH=sqrt(int2d(Th)(urH^2+uiH^2));
+Vh campo=0,vel=0,acel=0,an=0,up=0,vp=0;
+Vh ur=0,ui=0,urPrev=0,uiPrev=0,sCos=0,sSin=0;
+Vh z,prueba;
+varf formaC(z,prueba)=int2d(Th)(amort*z*prueba);
+varf formaK(z,prueba)=int2d(Th)(dx(z)*dx(prueba)+dy(z)*dy(prueba));
+varf formaA(z,prueba)=int2d(Th)((masa+gamma*dt*amort)*z*prueba
+ +beta*dt*dt*(dx(z)*dx(prueba)+dy(z)*dy(prueba)))+on(2,z=0);
+varf marcaPuerto(z,prueba)=on(2,z=1);
+matrix Cmat=formaC(Vh,Vh),Kmat=formaK(Vh,Vh);
+matrix Amat=formaA(Vh,Vh,solver=UMFPACK);
+real[int] puerto=marcaPuerto(0,Vh);
+// Identificar una sola vez los nodos del emisor (evita recorrer toda la malla).
+int nPuerto=0;
+for(int ii=0;ii<Vh.ndof;ii++) if(puerto[ii]!=0) nPuerto++;
+int[int] nodosPuerto(nPuerto);
+int contadorPuerto=0;
+for(int ii=0;ii<Vh.ndof;ii++) if(puerto[ii]!=0){
+ nodosPuerto[contadorPuerto]=ii; contadorPuerto++;
+}
+real[int] rhs(Vh.ndof),aux(Vh.ndof);
+real errorPeriodo=1.e10;
+int consecutivos=0,convergido=0,periodosHechos=0;
+cout << "POSICION " << bx << ": emisor=(2," << bx*5 << ") nv=" << Th.nv << endl;
+for(int ip=1;ip<=periodosMax;ip++){
+ if((ip-1)%periodosBloque==0){sCos[]=0; sSin[]=0;}
+ for(int jt=1;jt<=pasosPeriodo;jt++){
+  real t=((ip-1)*pasosPeriodo+jt)*dt;
+  real rampa=1;
+  if(t<nRampa*periodo) rampa=0.5*(1-cos(pi0*t/(nRampa*periodo)));
+  real drive=rampa*cos(omega*t);
+  up[]=campo[]+dt*vel[];
+  up[]+=((0.5-beta)*dt*dt)*acel[];
+  vp[]=vel[]+((1-gamma)*dt)*acel[];
+  rhs=Cmat*vp[];
+  aux=Kmat*up[];
+  rhs=-rhs-aux;
+  // Imponer la aceleracion deducida del desplazamiento prescrito.
+  for(int ib=0;ib<nPuerto;ib++){
+   int ii=nodosPuerto[ib];
+   rhs[ii]=puerto[ii]*(drive-up[][ii])/(beta*dt*dt);
+  }
+  an[]=Amat^-1*rhs;
+  campo[]=up[]+(beta*dt*dt)*an[];
+  vel[]=vp[]+(gamma*dt)*an[];
+  acel[]=an[];
+  sCos[]=sCos[]+cos(omega*t)*campo[];
+  sSin[]=sSin[]+sin(omega*t)*campo[];
+ }
+ if(ip%periodosBloque!=0) continue;
+ ur[]= (2.0/(pasosPeriodo*periodosBloque))*sCos[];
+ ui[]= (-2.0/(pasosPeriodo*periodosBloque))*sSin[];
+ real normaN=sqrt(int2d(Th)(ur^2+ui^2));
+ errorPeriodo=sqrt(int2d(Th)((ur-urPrev)^2+(ui-uiPrev)^2))/max(normaN,1.e-30);
+ urPrev[]=ur[]; uiPrev[]=ui[];
+ periodosHechos=ip;
+ real errH=sqrt(int2d(Th)((ur-urH)^2+(ui-uiH)^2))/max(normaH,1.e-30);
+ if(ip>=periodosMin && errorPeriodo<toleranciaPeriodica && errH<toleranciaComparacion) consecutivos++;
+ else consecutivos=0;
+ if(ip%32==0 && mostrarTransitorio)
+  plot(campo,wait=false,fill=true,cmm="Campo temporal Newmark, posicion "+bx+", periodos="+ip);
+ if(ip%32==0 || consecutivos>=3){
+  cout << "  periodos=" << ip << " cambio=" << errorPeriodo << " error vs Helmholtz=" << errH << endl;
+ }
+ if(consecutivos>=3){convergido=1;break;}
+}
+real errorFasor=sqrt(int2d(Th)((ur-urH)^2+(ui-uiH)^2))/max(normaH,1.e-30);
+// Misma interpolacion P1 del modulo cuadrado para ambas soluciones.
+Vh intensidad=ur^2+ui^2,intensidadH=urH^2+uiH^2;
+real errorIntensidad=sqrt(int2d(Th)((intensidad-intensidadH)^2)/max(int2d(Th)(intensidadH^2),1.e-30));
+// El original dibuja log(|U|^2), logaritmo natural, NO dBm.
+// Piso positivo exclusivamente para evitar log(0) en la visualizacion.
+Vh vm=log(max(ur^2+ui^2,1.e-30));
+Vh vmH=log(max(urH^2+uiH^2,1.e-30));
+resumen << bx << ";" << bx*5 << ";" << Th.nv << ";" << periodosHechos
+ << ";" << convergido << ";" << errorPeriodo << ";" << errorFasor
+ << ";" << errorIntensidad << ";" << intensidad[].max << ";" << intensidadH[].max << endl;
+cout << "FINAL posicion=" << bx << " convergido=" << convergido
+ << " error fasor=" << 100*errorFasor << " % error intensidad=" << 100*errorIntensidad << " %" << endl;
+if(errorFasor>toleranciaComparacion) cout << "AVISO: diferencia L2 del fasor superior a la tolerancia; revisar periodosMax y pasosPeriodo." << endl;
+if(!convergido) cout << "AVISO: se alcanzo periodosMax sin cumplir ambos criterios de parada." << endl;
+plot(vm,wait=pausaGraficos,fill=true,value=false,nbiso=65,
+ cmm="WIFI Newmark: log(|U|^2), posicion "+bx,
+ ps="wifi_Newmark_posicion_"+bx+".eps");
+plot(vmH,wait=pausaGraficos,fill=true,value=false,nbiso=65,
+ cmm="Referencia Helmholtz: log(|U|^2), posicion "+bx,
+ ps="wifi_Helmholtz_posicion_"+bx+".eps");
+}
+cout << "Finalizado. Comparacion en wifi_Newmark_comparacion.csv" << endl;

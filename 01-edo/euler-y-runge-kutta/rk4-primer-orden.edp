@@ -1,0 +1,57 @@
+
+
+
+real X,XF,XI,N,h,YEXACTA;
+XF=2;
+XI=0;
+N=10;
+h=(XF-XI)/N;
+cout << " h = " <<h <<endl; 
+
+
+func real f(real X,real Y) { return (Y-X*X+1);}   
+
+real k11,k12,k13,k14,Z1;
+
+
+real Y=0.5;
+
+
+X=XI;
+
+while(X<=XF) {    
+
+k11=f(X,Y);
+
+X=X+0.5*h;
+
+Z1=Y+0.5*h*k11;
+k12=f(X,Z1);
+
+Z1=Y+0.5*h*k12;
+k13=f(X,Z1);
+
+X=X+0.5*h;
+Z1=Y+h*k13;
+k14=f(X,Z1);
+
+Y=Y+h*(k11+2*k12+2*k13+k14)/6;
+
+cout << " x = " <<X<<endl; 
+        cout << " y = " <<Y<<endl; 
+
+YEXACTA=-0.5*exp(X)+X*X+2*X+1;
+       
+cout << " yexacta = " <<YEXACTA<<endl; 
+
+  
+ofstream dataunit ( "solucionnumericay1.txt",append);
+dataunit << "  " << X
+         << "  " << Y << "\n";
+      }
+
+// SI NO SE BORRA FICHERO SALIDA Y SE EJECUTA DE NUEVO en fichero tabla de la solucion numerica sale repetido, hay que eliminar ultimas lineas 
+
+
+
+

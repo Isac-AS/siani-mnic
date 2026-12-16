@@ -1,0 +1,17 @@
+* Enunciado
+Se HA DE REALIZAR LOS  EJERCICIOS: uno elegir  entre el a y el b,
+tambien el c del fichero pdf adjunto: siendo una EDO de orden dos y 
+una EDO de orden 3
+
+Se ha de justificar obtener la solución con 4 decimales exactos, comparando la solución numérica con la solución exacta
+
+Se ha de adjuntar el software usado en los ejercicios, comentando las lineas del codigo mas relevantes
+
+y un word o pdf con capturas de pantalla de entrada de datos y de
+resultados obtenidos
+
+* Ejercicio
+** Enunciado del ejercicio:
+Use the Runge-Kutta for Systems Algorithm to approximate the solutions
+of the following higher-order differential equations, and compare the
+results to the actual solutions

@@ -1,0 +1,133 @@
+// ============================================================================
+// 72 smiley_wave equation - ESQUEMA DE NEWMARK (beta=1/4, gamma=1/2)
+// FreeFEM++ - ecuacion de ondas 2D mediante elementos finitos P1.
+//
+// Problema original conservado:
+//   u_tt - c^2 Delta(u) = 0 en Omega (la carita o "Smiley")
+//   du/dn = 0 en todas las fronteras (Neumann homogenea NATURAL)
+//   u(x,y,0) = exp(-2*((x-xh)^2 + (y-yh)^2))
+//   u_t(x,y,0) = 0
+//
+// Newmark:  uPred = u^n + dt*v^n + dt^2*(1/2-beta)*a^n
+//           (M + beta*dt^2*K)*a^(n+1) = -K*uPred
+//           u^(n+1) = uPred + beta*dt^2*a^(n+1)
+//           v^(n+1) = v^n + dt*((1-gamma)*a^n+gamma*a^(n+1))
+// con M_ij=int(phi_i*phi_j), K_ij=c^2*int(grad(phi_i)*grad(phi_j)).
+// Sin fuerzas exteriores. Esquema de segundo orden e incondicionalmente
+// estable para este modelo lineal. Conserva la energia discreta (salvo redondeo).
+// ============================================================================
+
+// Macro para los contornos elipticos de la cara
+macro Bellipse(bname,Rmx,Rmy,xm,ym,labelm)
+      border bname(t=0,2*pi)
+      {label=labelm; x=xm+Rmx*cos(t); y=ym+Rmy*sin(t);}//EOM
+
+int nbseg=10;
+real Rh=2.0, xh=1.0, yh=2.0, Lh=2*pi*Rh;
+Bellipse(bs1,Rh,Rh,xh,yh,1);
+
+// Ojos
+real xy1=xh+Rh/2*cos(pi/4), yy=yh+Rh/2*sin(pi/4);
+real Ry=Rh/4, Ly=2*pi*Ry;
+Bellipse(bs2,Ry,Ry,xy1,yy,2);
+real xy2=xh-Rh/2*cos(pi/4);
+Bellipse(bs3,Ry,Ry,xy2,yy,3);
+
+// Boca
+real a=Rh/2, b=Rh/4, Lm=pi*sqrt(2*(a^2+b^2));
+Bellipse(bs4,a,b,xh,yh-Rh/2,4);
+
+// Reproducimos el mallado y los plots presentes en el archivo original.
+plot(bs1(nbseg*Lh)+bs2(nbseg*Ly)+bs3(nbseg*Ly)+bs4(nbseg*Lm));
+mesh Th=buildmesh(bs1(nbseg*Lh)+bs2(-nbseg*Ly)
+                  +bs3(-nbseg*Ly)+bs4(-nbseg*Lm));
+plot(Th,cmm="Malla inicial del Smiley");
+
+// El archivo ORIGINAL sustituye la malla por esta segunda construccion:
+// conserva el ojo 2 como hueco y cambia la orientacion del ojo 3 y la boca.
+// La preservamos para NO cambiar la geometria efectiva del ejercicio.
+Th=buildmesh(bs1(nbseg*Lh)+bs2(-nbseg*Ly)
+             +bs3(nbseg*Ly)+bs4(nbseg*Lm));
+plot(Th,cmm="Malla efectiva del Smiley (igual que original)");
+
+// Parametros fisicos y temporales
+real c=1.0;                 // velocidad de propagacion: valor implicito original
+real tmax=5.0;
+real dt=0.01;
+real beta=0.25;
+real gamma=0.50;
+int nSteps=tmax/dt+0.5;
+int nplot=2;                // frecuencia de visualizacion del original
+
+// Espacio de elementos finitos P1 (triangulos)
+fespace Vh(Th,P1);
+Vh u, test, vel=0.0, acc=0.0, accNew=0.0, uPred=0.0, uNext=0.0;
+macro grad(u) [dx(u),dy(u)]//EOM
+
+// Condicion inicial de desplazamiento y velocidad
+u=exp(-2.0*((x-xh)^2+(y-yh)^2));
+vel=0.0;
+
+// ACELERACION INICIAL: M*a^0 = -K*u^0.
+// Se resuelve con matriz de masa consistente, no se impone a^0=0.
+// No hay integrales de contorno: Neumann homogenea natural.
+problem InitialAcceleration(acc,test,solver=UMFPACK)
+   = int2d(Th)(acc*test)
+   + int2d(Th)(c*c*(grad(u)'*grad(test)));
+InitialAcceleration;
+
+// PASO IMPLICITO DE NEWMARK:
+// M*a^(n+1)+beta*dt^2*K*a^(n+1)=-K*uPred.
+// El coeficiente y la malla son constantes; solo cambia el predictor.
+problem NewmarkAcceleration(accNew,test,solver=UMFPACK)
+   = int2d(Th)(accNew*test
+               +beta*dt*dt*c*c*(grad(accNew)'*grad(test)))
+   + int2d(Th)(c*c*(grad(uPred)'*grad(test)));
+
+// Energia mecanica: 1/2 int(vel^2 + c^2*|grad(u)|^2) dOmega.
+real energia0=0.5*int2d(Th)(vel*vel+c*c*(dx(u)^2+dy(u)^2));
+real energia=energia0;
+ofstream csv("smiley_Newmark_energia.csv");
+csv << "t_s;min_u;max_u;energia;error_rel_energia" << endl;
+csv << 0 << ";" << u[].min << ";" << u[].max
+    << ";" << energia0 << ";" << 0 << endl;
+
+verbosity=0;
+for(int it=1;it<=nSteps;it++) {
+   real t=it*dt;
+
+   // 1) Predictor en el tiempo t^(n+1)
+   uPred=u+dt*vel+(0.5-beta)*dt*dt*acc;
+
+   // 2) Resolver la nueva aceleracion (sistema lineal SPD)
+   NewmarkAcceleration;
+
+   // 3) Corregir desplazamiento y velocidad
+   uNext=uPred+beta*dt*dt*accNew;
+   vel=vel+dt*((1.0-gamma)*acc+gamma*accNew);
+
+   // 4) Actualizar el estado para el siguiente paso
+   u=uNext;
+   acc=accNew;
+
+   // 5) Diagnostico energetico y graficas
+   energia=0.5*int2d(Th)(vel*vel+c*c*(dx(u)^2+dy(u)^2));
+   real errorEnergia=0.0;
+   if(energia0>1.e-20) errorEnergia=(energia-energia0)/energia0;
+   csv << t << ";" << u[].min << ";" << u[].max
+       << ";" << energia << ";" << errorEnergia << endl;
+   if(!(it%nplot) || it==nSteps) {
+      plot(u,cmm="Smiley - Newmark, t="+t,fill=true,dim=3,wait=false);
+      cout << "t=" << t << " u min=" << u[].min
+           << " u max=" << u[].max
+           << " E=" << energia
+           << " error relativo E=" << errorEnergia << endl;
+   }
+}
+
+cout << "=== RESUMEN NEWMARK ===" << endl;
+cout << "gamma=" << gamma << " beta=" << beta << endl;
+cout << "tmax=" << tmax << " dt=" << dt << " pasos=" << nSteps << endl;
+cout << "E inicial=" << energia0 << " E final=" << energia << endl;
+cout << "CSV: smiley_Newmark_energia.csv" << endl;
+plot(u,cmm="Smiley - desplazamiento final (Newmark)",fill=true,dim=3,wait=true);

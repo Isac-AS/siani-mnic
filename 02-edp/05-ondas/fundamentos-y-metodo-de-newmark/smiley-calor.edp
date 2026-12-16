@@ -1,0 +1,64 @@
+/* Time-dependent Heat equation on a Smiley  */
+/* Mesh of a smiley using macros    */
+macro Bellipse(bname,Rmx,Rmy,xm,ym,labelm)
+      border bname(t=0,2*pi)
+      {label=labelm; x=xm+Rmx*cos(t);y=ym+Rmy*sin(t);}//EOM
+// Parameters
+int nbseg=10;
+//head
+real Rh=2, xh=1, yh=2, Lh=2*pi*Rh;
+Bellipse(bs1,Rh,Rh,xh,yh,1);
+//eyes
+real xy1=xh+Rh/2*cos(pi/4), yy=yh+Rh/2*sin(pi/4), Ry=Rh/4, Ly=2*pi*Ry;
+Bellipse(bs2,Ry,Ry,xy1,yy,2);
+real xy2=xh-Rh/2*cos(pi/4);
+Bellipse(bs3,Ry,Ry,xy2,yy,3);
+//mouth
+real a=Rh/2, b=Rh/4, Lm=pi*sqrt(2*(a^2+b^2));
+Bellipse(bs4,a,b,xh+0,yh-Rh/2,4);
+
+plot(bs1(nbseg*Lh)+bs2(nbseg*Ly)+bs3(nbseg*Ly)+bs4(nbseg*Lm));
+// FE mesh
+mesh Th = buildmesh(bs1(nbseg*Lh)+bs2(-nbseg*Ly)+bs3(-nbseg*Ly)+bs4(-nbseg*Lm));
+plot(Th, cmm="mesh of a smiley");
+
+
+// data
+real Tcold=20, Thot=300, dT=Thot-Tcold;
+real ThetaCold = 0;//(Tcold-Tcold)/dT
+real ThetaHot  = 1;//(Thot-Tcold)/dT;
+real alpha=100;
+
+//Time-evolution data
+real tmax=0.5, dt=0.01, idt=1./dt;
+// FE space
+fespace Vh(Th, P1);
+
+// Variational (weak formulation)
+Vh u,v, uold=0;    // u=unknown, v=test function
+macro grad(u) [dx(u), dy(u)]//EOM
+problem SmileyT(u,v)=int2d(Th)(idt*u*v)-int2d(Th)(idt*uold*v)  
++int2d(Th)(dx(u)*dx(v)+dy(u)*dy(v))                  // +int2d(Th) (grad(u)'*grad(v))
++int1d(Th,4)(alpha*u*v)  //Fourier bc                    
++on(2, u=ThetaCold)  // Dirichlet bc
++on(1, u=ThetaHot); // Dirichlet bc
+
+//Time loop
+real t=0; int iter=0, nplot=2;Vh T; 
+verbosity=0;
+while (t <= tmax)
+{
+   iter++;t+=dt;SmileyT;
+   if(!(iter%nplot))// visualisation every nplot
+     { 
+       T = u*dT+Tcold;
+     plot(T,cmm="Temp t="+t,fill=1);
+     cout <<"t="<<t<<"  T min= "<< T[].min 
+                    <<"  T max="<< T[].max <<endl;
+     }
+uold=u;
+}
+
+
+
+

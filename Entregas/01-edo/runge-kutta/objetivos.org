@@ -1,0 +1,29 @@
+* Contexto
+Se pretende resolver dos ejercicios de ecuaciones diferenciales
+ordinarias.  El enunciado de estos ejercicios se encuentra en el
+fichero 'enunciado.org'.
+
+En el resto del proyecto existen unos ficheros con extension '.edp'
+que resuelven el problema. El objetivo es resolver el ejercicio
+planteado and 'enunciado.org' copiando estos ficheros y modificando
+los parámetros que enuncian el problema.
+
+* Objetivos
+1. Crear dos ficheros con extension '.edp' con la resolucion de cada
+   uno de los ejercicios
+2. Ejecutar los ficheros y verificar que la solucion es correcta y se
+   corresponde con la expuesta en el enunciado
+3. Crear una memoria en un fichero '.org' donde se incluya el codigo
+   de la resolucion, asi como los resultados de ejecucion y una
+   analisis del resultado
+4. Exportar dicho fichero org a pdf usando las herramientas de Emacs
+5. Explicar por separado, puede que en otro fichero org o en el chat,
+   a eleccion del agente, cuestiones relacionadas con el ejercicio:
+   - ¿Qué son las ecuaciones diferenciales ordinarias?
+   - ¿Cuál es el método de Runge-Kutta?
+   - Explicación en detalle línea a línea del código.
+   - ¿Qué se consigue con la resolución de los ejercicios?
+
+* Restricciones
+1. El código debe ser estructurado, simple y conciso.
+

@@ -1,0 +1,42 @@
+
+
+int n=60;
+
+real pi2=2*pi;
+
+border a0(t=0,1) { x= 5; y= 1+2*t ;}
+border a1(t=0,1) { x=5-2*t; y= 3 ;}
+border a2(t=0,1) { x= 3-2*t; y=3-2*t ;}
+border a3(t=0,1) { x= 1-t; y= 1 ;}
+
+border a4(t=0,1) { x= 0; y= 1-t ;}
+
+border a5(t=0,1) { x= t; y= 0 ;}
+border a6(t=0,1) { x= 1+4*t; y= t ;}
+
+border e(t=0,pi2) {x=3+0.25*cos(t); y=1+0.25*sin(t);label=2;};
+
+
+mesh Th=buildmesh( a0(n) + a1(n) + a2(n)
++ a3(n) + a4(n) + a5(n) + a6(n)+e(-n/2));
+
+fespace Vh(Th,P1);
+Vh<complex> p,v;  // funciones de variable compleja
+  // p presion acustica
+
+/* kc2= (w*w)/(c*c) siendo w la frecuencia y c la velocidad */
+
+real kc2=1; 
+
+func g=y*(1-y); // g es la derivada respecto a la normal de la presion que se considera en el contorno a4
+
+
+solve sound(p,v)=int2d(Th)(p*v * kc2 - dx(p)*dx(v) - dy(p)*dy(v))
+- int1d(Th,a4)(g*v);
+
+Vh pr=real(p), pi=imag(p);  // componente funcion real y componente funcion imaginaria de la funcion compleja p
+
+
+plot(pr, wait=1, value=1);
+plot(pi, wait=1, value=1);
+

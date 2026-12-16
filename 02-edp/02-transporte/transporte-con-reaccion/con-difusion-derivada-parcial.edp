@@ -1,0 +1,60 @@
+ 
+
+// opcion  CON  difusion y TERMINO DE REACCION con aprox derivada PARCIAL respecto de tiempo 
+
+real R=4;
+real A=1;
+real a=2;
+real b=0;
+real h=10;
+
+real nv=1.5;
+/* nro de vueltas que da la campana o fuente puntual en t=2*pi segundos*/
+
+border C(t=0, 2*pi) { x=R*cos(t); y=R*sin(t); };   // dominio de calculo
+mesh Th = buildmesh(C(400));
+
+fespace Uh(Th,P1);
+
+Uh w1 = -nv*y, w2 = nv*x;   // CAMPO DE VELOCIDADES CIRCULAR  , DATO
+
+plot([w1,w2],wait=1);
+
+Uh u, v, uoldt = A*exp(-h*((x-a)^2 +(y-b)^2));// corresponde a una campana
+// aqui al inicio t=0  la solucion es uoldt 
+
+
+real dt = 0.01,t=0,  r=0.5; 
+
+
+//  OPCION 4  CON DERIVADA PARCIAL
+
+real kx=1; 
+real ky=1;
+
+// u en tiempo anterior donde estuvo la particula es en freefem = convect([w1,w2],-dt,uoldt)
+
+problem transportereaccion (u,v) = 
+
+int2d(Th)(u*v/dt) - int2d(Th) (uoldt*v/dt) 
+// es la derivada PARCIAL resp el tiempo
+
++int2d(Th) (w1*dx(u)*v+w2*dy(u)*v)   
+
++int2d(Th)(kx*dx(u)*dx(v)+ky*dy(u)*dy(v)) // AÑADIDO TERMINOS DE DIFUSION
++int2d(Th)(r*u*v);
+
+
+for (int m=0; m<2*pi/dt ; m++)
+{
+
+transportereaccion;  // CALCULA u
+
+t += dt;
+ 
+plot(u,cmm=" t="+t + ", min=" + u[].min + ", max=" + u[].max, nbiso=80);
+
+uoldt=u;
+
+}
+

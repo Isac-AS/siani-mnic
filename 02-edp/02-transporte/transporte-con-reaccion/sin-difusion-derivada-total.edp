@@ -1,0 +1,55 @@
+// OPCION 1 con derivada total respecto del tiempo 
+
+// opcion 3 CON  TERMINO DE REACCION con derivada total
+
+real R=4;
+real A=1;
+real a=2;
+real b=0;
+real h=10;
+
+real nv=10;
+/* nro de vueltas que da la campana o fuente puntual en t=2*pi segundos*/
+
+border C(t=0, 2*pi) { x=R*cos(t); y=R*sin(t); };
+mesh Th = buildmesh(C(400));
+fespace Uh(Th,P1);
+
+Uh w1 = -nv*y, w2 = nv*x;   // CAMPO DE VELOCIDADES CIRCULAR  , DATO
+
+plot([w1,w2],wait=1);
+
+Uh u, v, uoldt = A*exp(-h*((x-a)^2 +(y-b)^2));// corresponde a una campana , si R es muy grande equivale a modelar delta en el punto x=a , y=b
+
+// aqui al inicio t=0  la solucion es uoldt 
+
+
+real dt = 0.1,t=0,  r=0.1; 
+
+
+//  OPCION 4  CON DERIVADA TOTAL
+
+
+problem transportereaccion (u,v) = 
+
+int2d(Th)(u*v/dt) - int2d(Th) (convect([w1,w2],-dt,uoldt)*v/dt) 
+// es la derivada total resp el tiempo, por eso no se añaden las integrales de w1dx(u)v+w2dy(u)v
+
++int2d(Th)(r*u*v);
+
+
+
+
+for (int m=0; m<2*pi/dt ; m++)
+{
+
+transportereaccion;  // CALCULA u
+
+t += dt;
+ 
+plot(u,cmm=" t="+t + ", min=" + u[].min + ", max=" + u[].max, nbiso=80);
+
+uoldt=u;
+
+}
+

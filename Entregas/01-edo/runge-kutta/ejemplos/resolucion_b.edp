@@ -1,0 +1,66 @@
+// Apartado b. Estado ordenado por derivadas de y.
+func real[int] campo(real t, real[int] &u) {
+    real[int] du = [u[1], (2.0*t*u[1] - 2.0*u[0])/(t*t) + t*log(t)];
+    return du;
+}
+
+func real exacta(real t) {
+    return 1.75*t + t^3*(0.5*log(t) - 0.75);
+}
+
+// Las etapas usan el mismo estado inicial y la pendiente anterior.
+func real[int] pasoRK4(real t, real h, real[int] &u) {
+    real[int] c = [0.0, 0.5, 0.5, 1.0];
+    real[int] pesos = [1.0, 2.0, 2.0, 1.0];
+    real[int] etapa(u.n), pendiente(u.n), siguiente(u.n);
+    pendiente = 0.0;
+    siguiente = u;
+    for (int j = 0; j < 4; ++j) {
+        etapa = u + (h*c[j])*pendiente;
+        pendiente = campo(t + h*c[j], etapa);
+        siguiente += (h*pesos[j]/6.0)*pendiente;
+    }
+    return siguiente;
+}
+
+real inicio = 1.0, fin = 2.0;
+int intervalos = 10;
+real[int] inicial = [1.0, 0.0];
+cout << "Apartado b | t inicial=" << inicio << " | t final=" << fin
+     << " | estado inicial=";
+for (int j = 0; j < inicial.n; ++j) cout << " " << inicial[j];
+cout << endl;
+cout.precision(12);
+
+// Se conservan los once instantes pedidos al subdividir cada intervalo.
+for (int sub = 1; sub <= 4; sub *= 2) {
+    real h = (fin - inicio)/(intervalos*sub);
+    real[int] u(inicial.n);
+    u = inicial;
+    real errorMax = 0.0;
+    int coincidencias = 0;
+    real[int] valores(intervalos + 1);
+    for (int i = 0; i <= intervalos*sub; ++i) {
+        real t = inicio + i*h;
+        if (i % sub == 0) {
+            real referencia = exacta(t);
+            valores[i/sub] = u[0];
+            errorMax = max(errorMax, abs(u[0] - referencia));
+            coincidencias += (floor(1e6*u[0] + 0.5)
+                            == floor(1e6*referencia + 0.5));
+        }
+        if (i < intervalos*sub) u = pasoRK4(t, h, u);
+    }
+    cout << "h=" << h << " | error max=" << errorMax
+         << " | redondeos iguales=" << coincidencias << "/" << intervalos + 1 << endl;
+    if (sub == 1 || sub == 4) {
+        cout << "t   RK4   exacta   error absoluto" << endl;
+        for (int i = 0; i <= intervalos; ++i) {
+            real t = inicio + i*(fin - inicio)/intervalos;
+            real referencia = exacta(t);
+            cout << t << "   " << valores[i] << "   " << referencia
+                 << "   " << abs(valores[i] - referencia) << endl;
+        }
+    }
+    if (sub == 4) assert(errorMax < 5e-7 && coincidencias == intervalos + 1);
+}

@@ -1,0 +1,77 @@
+border alu1(t=0, 10){x=t; y=0; label=1;}		
+border alu2(t=0, 6){x=10; y=t; label=2;}		
+border alu3(t=10, 5){x=t; y=6; label=3;}		
+border alu4(t=6, 3){x=5; y=t; label=5;}		
+border alu5(t=5, 0){x=t; y=3; label=5;}		
+border alu6(t=3, 0){x=0; y=t; label=4;}		
+
+border cob1(t=5, 0){x=t; y=6; label=3;}		
+border cob2(t=6, 3){x=0; y=t; label=4;}		
+
+int n=44; //n=30 para 2457 vertices, n=60 para 9558 vertices
+mesh malla = buildmesh(alu1(n) + alu2(n) + alu3(n) + alu4(n) + alu5(n) + alu6(n)
+						+ cob1(n) + cob2(n));
+
+plot(malla,wait=1);
+
+/***************************************************/
+
+fespace Vh(malla,P1);
+Vh reg=region;
+int aluminio = reg(8,3); 
+int cobre = reg(1,4); 
+plot (reg, wait=1,fill=1);
+
+/*********************************************/
+
+Vh u,v,uu,kk,B,uold,uc,error;
+	  
+real k1 = 228.;			// conductividad térmica del aluminio
+real k2 = 386.;			// conductividad térmica del cobre
+real sigma = 5.6704*1e-8; 	// constante de Stefan-Boltzmann
+real emisivity = 0.3;
+real uf = 80 + 273.15; 		// temperatura de la 2 [K]
+real u0 = 20 + 273.15;  	// temperatura del contorno exterior
+real hc=60; 			// conveccion 2
+real hc2=14; 			// conveccion resto de bordes
+real epsilon=1.e-6;
+
+kk = k1*(region==aluminio)
+      + k2*(region==cobre);
+
+// Temperatura en kelvin			
+problem calor (u,v) = 
+	int2d(malla)(epsilon*u*v)
+	+ int2d(malla)(kk*dx(u)*dx(v)+kk*dy(u)*dy(v))
+	+ int1d(malla,1) (hc2*u*v) - int1d(malla,1) (hc2*u0*v)
+	+ int1d(malla,4) (hc2*u*v) - int1d(malla,4) (hc2*u0*v)
+	+ int1d(malla,3) (hc2*u*v) - int1d(malla,3) (hc2*u0*v)
+	+ int1d(malla,2) (hc*u*v) - int1d(malla,2) (hc*uf*v)
+	+ int1d(malla,2) (sigma*emisivity*B*u*v)
+	- int1d(malla,2) (sigma*emisivity*B*uf*v);
+
+/*********************************************/
+
+x=7;
+y=3;
+uold=u0;
+real ErrorL2 = 1.; 
+real ErrorH1 = 1.;
+
+while(sqrt(ErrorL2+ErrorH1) > 1.e-6)
+{
+	B = (uold^2 + uf^2)*(uold+uf);
+	calor;
+	plot(u, value=1);
+	error=u-uold;
+	ErrorH1 = int2d(malla)(dx(error)^2+dy(error)^2);
+	ErrorL2 = int2d(malla)(error^2);
+	cout << " Error seminorma H1 = " <<sqrt( ErrorH1) <<endl;
+	cout << " Error L2 = " << sqrt(ErrorL2) <<endl;
+	cout << " Error norma H1 = " << sqrt(ErrorL2+ErrorH1) <<endl;
+	uold=u;
+	uu=u(x,y); // temperatura en punto (x,y)
+	cout << " u en el punto (" << x << " " << y << ") = " <<uu<<" K"<<endl; 
+}
+
+

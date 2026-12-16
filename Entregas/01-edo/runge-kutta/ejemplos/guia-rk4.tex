@@ -1,0 +1,146 @@
+% Created 2026-11-23 Mon 11:04
+% Intended LaTeX compiler: pdflatex
+\documentclass[11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{longtable}
+\usepackage{wrapfig}
+\usepackage{rotating}
+\usepackage[normalem]{ulem}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{capt-of}
+\usepackage{hyperref}
+\author{FG-PF54LJWE}
+\date{\today}
+\title{Guía de los ejercicios 3b y 3d}
+\hypersetup{
+ pdfauthor={FG-PF54LJWE},
+ pdftitle={Guía de los ejercicios 3b y 3d},
+ pdfkeywords={},
+ pdfsubject={},
+ pdfcreator={},
+ pdflang={Spanish}}
+\begin{document}
+
+\maketitle
+\tableofcontents
+
+\section{¿Qué es una ecuación diferencial ordinaria?}
+\label{sec:orgff9747d}
+
+Una ecuación diferencial ordinaria (EDO) relaciona una función de una
+variable independiente con sus derivadas. Aquí la variable es \(t\) y
+la incógnita es \(y(t)\). El orden lo determina la derivada más alta.
+En b aparece \(y''\) y en d aparece \(y'''\). Las condiciones iniciales
+dan el valor de \(y\) y de las derivadas de orden inferior en \(t=1\).
+Al reunir esos valores en un vector \(u\) y despejar la derivada de mayor
+orden se obtiene un sistema \(u'=F(t,u)\) con un estado inicial conocido.
+\section{¿Cómo funciona Runge–Kutta?}
+\label{sec:org172125d}
+
+Los métodos de Runge–Kutta aproximan el estado en el instante siguiente
+mediante varias evaluaciones del campo \(F\) durante cada paso. El
+método clásico de cuarto orden (RK4) calcula cuatro pendientes
+vectoriales y usa su media ponderada.
+$\backslash$[
+\begin{aligned}
+k_1&=F(t,u),\\
+k_2&=F(t+h/2,u+hk_1/2),\\
+k_3&=F(t+h/2,u+hk_2/2),\\
+k_4&=F(t+h,u+hk_3),\\
+u_{\mathrm{sig}}&=u+h(k_1+2k_2+2k_3+k_4)/6.
+\end{aligned}
+$\backslash$]
+Las dos evaluaciones intermedias se hacen en el mismo instante con
+estados de prueba diferentes. Con un campo suficientemente suave, el
+error de un paso que empieza en el estado exacto es \(O(h^5)\) y el
+error global en un intervalo fijo es \(O(h^4)\).
+\section{Código línea a línea}
+\label{sec:org659a5a2}
+
+Las columnas indican las líneas en \href{resolucion\_b.edp}{b} y
+\href{resolucion\_d.edp}{d}. Las líneas en blanco separan bloques.
+
+\begin{center}
+\begin{tabular}{rrl}
+b & d & Función de la línea\\
+\hline
+1 & 1 & Identifica el ejercicio y el orden de las componentes del estado.\\
+2 & 2 & Abre la función del campo, que recibe el tiempo y el estado por referencia sin modificarlo.\\
+3 & 3 & Construye el vector de derivadas. Las primeras componentes desplazan el orden de derivación y la última despeja la derivada de mayor orden.\\
+ & 4 & Completa la última componente con el término derecho de d dividido por el coeficiente \(t^3\).\\
+4 & 5 & Devuelve el vector de derivadas.\\
+5 & 6 & Cierra la función del campo.\\
+7 & 8 & Abre la función escalar de referencia.\\
+8 & 9 & Evalúa la expresión exacta indicada en el enunciado.\\
+9 & 10 & Cierra la función de referencia.\\
+11 & 12 & Documenta que cada pendiente se evalúa a partir del mismo estado de partida.\\
+12 & 13 & Abre la función de un paso, con tiempo, tamaño de paso y estado de entrada.\\
+13 & 14 & Define las fracciones de \(h\) para los tiempos y los incrementos de etapa.\\
+14 & 15 & Asigna a las cuatro pendientes los pesos de la fórmula clásica.\\
+15 & 16 & Reserva tres vectores de la dimensión del estado.\\
+16 & 17 & Inicializa la pendiente en cero para construir la primera etapa.\\
+17 & 18 & Copia el estado inicial al acumulador del nuevo estado.\\
+18 & 19 & Recorre las cuatro etapas desde el índice cero.\\
+19 & 20 & Forma el estado de prueba a partir del estado inicial y la pendiente previa.\\
+20 & 21 & Evalúa el campo en el tiempo y el estado de la etapa.\\
+21 & 22 & Acumula la contribución ponderada de la pendiente recién calculada.\\
+22 & 23 & Cierra el bucle de etapas.\\
+23 & 24 & Devuelve el nuevo estado. El estado de entrada se conserva durante el cálculo.\\
+24 & 25 & Cierra la función de paso.\\
+26 & 27 & Fija los extremos temporales del problema.\\
+27 & 28 & Divide el intervalo en diez tramos de observación.\\
+28 & 29 & Fija el vector de condiciones iniciales del apartado.\\
+29 & 30 & Imprime el apartado y los extremos de integración.\\
+30 & 31 & Añade la etiqueta del estado inicial.\\
+31 & 32 & Imprime todas las componentes del estado inicial.\\
+32 & 33 & Termina la línea de datos de entrada.\\
+33 & 34 & Selecciona doce cifras significativas para la salida numérica.\\
+35 & 36 & Documenta que los nodos de comparación se conservan al refinar.\\
+36 & 37 & Repite el cálculo con una, dos y cuatro subdivisiones por tramo.\\
+37 & 38 & Calcula el paso interno correspondiente al refinamiento.\\
+38 & 39 & Reserva el vector del estado de la ejecución.\\
+39 & 40 & Reinicia el estado con las condiciones iniciales.\\
+40 & 41 & Inicializa el mayor error absoluto registrado.\\
+41 & 42 & Inicializa el contador de coincidencias a seis decimales.\\
+42 & 43 & Reserva una posición para cada valor de \(y\) que se observa.\\
+43 & 44 & Recorre los nodos internos, incluido el extremo final.\\
+44 & 45 & Calcula el tiempo a partir del índice, sin sumar pasos sucesivamente.\\
+45 & 46 & Detecta los índices múltiplos del número de subdivisiones.\\
+46 & 47 & Evalúa la solución exacta en ese nodo de observación.\\
+47 & 48 & Guarda la primera componente del estado, que aproxima \(y\).\\
+48 & 49 & Actualiza el mayor error absoluto observado.\\
+49 & 50 & Escala el valor numérico y lo redondea al entero más cercano sumando \(1/2\) y tomando el piso.\\
+50 & 51 & Compara con el mismo redondeo de la referencia y suma uno cuando coinciden.\\
+51 & 52 & Cierra el bloque de comparación.\\
+52 & 53 & Avanza un paso si todavía queda intervalo por recorrer.\\
+53 & 54 & Cierra el recorrido de nodos internos.\\
+54 & 55 & Imprime el paso y el error máximo de esta ejecución.\\
+55 & 56 & Completa el resumen con la cantidad de redondeos iguales y el total.\\
+56 & 57 & Selecciona para el detalle el paso original y el más fino.\\
+57 & 58 & Escribe los títulos de las cuatro columnas.\\
+58 & 59 & Recorre los nodos de observación.\\
+59 & 60 & Reconstruye el tiempo de cada nodo para la tabla.\\
+60 & 61 & Recupera la referencia evaluándola en ese tiempo.\\
+61 & 62 & Imprime el tiempo y los dos valores que se comparan.\\
+62 & 63 & Añade el error absoluto y termina la fila.\\
+63 & 64 & Cierra el recorrido de las filas.\\
+64 & 65 & Cierra el bloque de impresión detallada.\\
+65 & 66 & Comprueba que el paso fino cumple el umbral de error y las once coincidencias de redondeo.\\
+66 & 67 & Cierra el bucle de refinamientos.\\
+\end{tabular}
+\end{center}
+\section{¿Qué se consigue?}
+\label{sec:org984781e}
+
+Los programas aproximan \(y\) en los once nodos del enunciado para
+dos problemas de orden distinto con el mismo algoritmo de avance.
+En la malla pedida, los errores máximos son aproximadamente
+\(6.35\times10^{-6}\) y \(1.10\times10^{-5}\). Con \(h=0.025\), ambos
+ejercicios reproducen los once valores de referencia redondeados a seis
+decimales. La \href{memoria\_rk4.org}{memoria} recoge las salidas y
+cuantifica cómo disminuye el error al reducir el paso.
+\end{document}

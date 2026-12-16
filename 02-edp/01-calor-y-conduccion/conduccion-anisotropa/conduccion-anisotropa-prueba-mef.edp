@@ -1,0 +1,50 @@
+ int n=10;		
+
+border C(t=0, 2*pi) { x=0.25*cos(t); y=0.25*sin(t);label=1; };
+
+border aa (t=1,-1) {x=t;y=1;label=3;};
+border bb (t=1,-1) {x=-1;y=t;label=3;};
+border cc (t=-1,1) {x=t;y=-1;label=3;};
+border dd (t=-1,1) {x=1;y=t;label=3;};
+
+mesh malla = buildmesh(aa(n)+bb(n)+cc(n)+dd(n)+C(-60));
+
+// el contorno exterior se malla con n+1 nodos en cada lado
+// la circunferencia lleva signo menos para que interprete es un agujero, 
+// es decir no hay que mallar interiormente
+// a la circunferencia c
+
+plot(malla);
+
+real kx,ky;
+kx=2;         //conductividad en dirección "x"
+ky=3;		//conductividad en dirección "y" 
+
+fespace Vh(malla,P2);// P2 opcion de polinomios de interpolacion de Lagrange de orden 2
+
+Vh u,v,uu; //v es la funcion test que al igual que la incognita u pertenecen al mismo conjunto de funciones Vh
+// uu lo usaremos como temperatura en un punto
+
+problem laplace (u,v) =
+int2d (malla) (kx*dx(u)*dx(v)+ky*dy(u)*dy(v))+ on (3,u=20)
++ on (1,u=50);
+
+laplace; //resuelve construyendo el sistema algebraico de ecuaciones 
+// obteniendo la solucion en los nodos
+
+plot(u, wait=1, value=1,nbiso=20);// nbiso es nro isolineas
+
+x=0.9;
+y=0.91;
+uu=u(x,y); // temperatura en punto (x,y)
+cout << " u temp en (O.9,091)= " <<uu<<endl; 
+// plotea en pantalla
+
+Vh sigmax=- kx*dx(u);
+Vh sigmay= -ky*dy(u);
+
+// sigmax flujo de calor en direccion x
+// sigmay flujo de calor en direccion y
+
+plot([sigmax,sigmay]);
+

@@ -1,0 +1,56 @@
+real h,Tfluid;
+h=800;  // coeficiente de conveccion
+Tfluid=50;
+
+int n=20;		
+
+border C(t=0, 2*pi) { x=0.25*cos(t); y=0.25*sin(t);label=1; };
+// C viene dado por sus ecuaciones parametricas de una circunferencia con centro (0,0)
+
+border AB (t=1,-1) {x=t;y=1;label=3;};
+border BC (t=1,-1) {x=-1;y=t;label=3;};
+border CD (t=-1,1) {x=t;y=-1;label=3;};
+border DA (t=-1,1) {x=1;y=t;label=3;};
+
+mesh malla = buildmesh(AB(n)+BC(n)+CD(n)+DA(n)+C(-60));
+
+// el contorno exterior se malla con n+1 nodos en cada lado
+// la circunferencia lleva signo menos para que interprete es un agujero, 
+// es decir no hay que mallar interiormente
+// a la circunferencia c
+
+plot(malla,wait=1);  // plotear el dominio omega que es la malla de triangulos  calculo
+
+real kx,ky;
+kx=385;         //conductividad del cobre en dirección "x"
+ky=385;		//conductividad en dirección "y" 
+
+
+fespace Vh(malla,P2);    // P2 opcion de polinomios de interpolacion (de Lagrange) de orden 2
+Vh T,v,TT; 
+
+//v es la funcion test ,  TT lo usaremos como temperatura en un punto
+
+
+
+problem calor (T,v) =
+int2d (malla)(kx*dx(T)*dx(v)+ky*dy(T)*dy(v))
++ int1d(malla,1)(h*T*v)-int1d(malla,1)(h*Tfluid*v)
++ on (3,T=20);
+
+
+calor;  // en esta linea se resuelve el problema
+  
+  plot(T, cmm=" temperatura", nbiso=30,value=1); // nbiso= numero de isotermas a plotear
+
+	x=0.7;
+	y=0.7;
+	TT=T(x,y); // temperatura en punto (x,y)
+	cout << " Temperatura en P(0.7,0.7)= " <<TT<<endl; // plotea en pantalla
+
+ 
+Vh qx=- kx*dx(T);
+Vh qy= -ky*dy(T);
+// qx flujo de calor en direccion x
+// qy flujo de calor en direccion y
+plot([qx,qy],wait=1,fill=1);

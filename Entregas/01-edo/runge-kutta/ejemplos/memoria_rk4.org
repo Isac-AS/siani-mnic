@@ -1,0 +1,95 @@
+#+TITLE: Ecuaciones diferenciales ordinarias con RK4
+#+SUBTITLE: Ejercicios 3b y 3d
+#+LANGUAGE: es
+#+OPTIONS: toc:nil num:nil date:nil
+#+LATEX_HEADER: \usepackage[a4paper,margin=2cm]{geometry}
+#+LATEX_HEADER: \usepackage{amsmath}
+#+LATEX_HEADER: \usepackage{fvextra}
+#+LATEX_HEADER: \DefineVerbatimEnvironment{verbatim}{Verbatim}{fontsize=\footnotesize,baselinestretch=0.93}
+
+* Problemas de valor inicial
+
+Se toma como referencia la fotografía del ejercicio 3. Allí se lee
+\(-2ty'\) en el apartado b y \(5t^3\ln t+9t^3\) en el d. En ambos
+casos \(1\le t\le2\), y el paso solicitado es \(h=0.1\).
+
+** Apartado b
+\[
+t^2y''-2ty'+2y=t^3\ln t,\qquad (y(1),y'(1))=(1,0).
+\]
+Con \(u=(y,y')\), el campo del sistema de primer orden es
+\[
+F_b(t,u)=(u_2,\,2u_2/t-2u_1/t^2+t\ln t).
+\]
+La referencia es \(y_b(t)=7t/4+t^3(\ln t/2-3/4)\).
+
+** Apartado d
+\[
+t^3y'''-t^2y''+3ty'-4y=5t^3\ln t+9t^3,\qquad
+(y(1),y'(1),y''(1))=(0,1,3).
+\]
+Con \(u=(y,y',y'')\), el campo es
+\[
+F_d(t,u)=(u_2,\,u_3,\,u_3/t-3u_2/t^2+4u_1/t^3+5\ln t+9).
+\]
+La referencia es \(y_d(t)=-t^2+t\cos(\ln t)+t\sin(\ln t)+t^3\ln t\).
+
+** Comprobación de las referencias
+Con \(D=t\,d/dt\), los operadores de b y d son \(P_b(D)=(D-1)(D-2)\)
+y \(P_d(D)=(D-2)((D-1)^2+1)\). Para cualquier polinomio \(P\),
+\[
+P(D)t^a=P(a)t^a,\qquad
+P(D)(t^a\ln t)=t^a(P(a)\ln t+P'(a)).
+\]
+En b, \(P_b(1)=0\), \(P_b(3)=2\) y \(P_b'(3)=3\). Al aplicar el
+operador a \(y_b\), los términos sin logaritmo se cancelan. En d,
+\(P_d(2)=P_d(1+i)=P_d(1-i)=0\), por lo que solo contribuye el término
+\(t^3\ln t\), con \(P_d(3)=5\) y \(P_d'(3)=9\). Al evaluar las
+referencias y sus derivadas iniciales en \(t=1\) se obtienen
+\((1,0)\) y \((0,1,3)\), respectivamente.
+
+#+LATEX: \clearpage
+* Resultados y análisis
+Se ejecutaron los dos programas con FreeFEM. Cada fila compara \(y\) en
+los once nodos \(t=1,1.1,\ldots,2\). Al subdividir cada intervalo
+original en dos o cuatro partes se mantienen esos mismos nodos para la
+comparación.
+
+| Paso \(h\) | Error máximo b | Redondeos iguales b | Error máximo d | Redondeos iguales d |
+|------------+----------------+---------------------+----------------+---------------------|
+|        0.1 | \(6.3491\times10^{-6}\) | 1 de 11  | \(1.1049\times10^{-5}\) | 3 de 11  |
+|       0.05 | \(4.0432\times10^{-7}\) | 10 de 11 | \(7.8583\times10^{-7}\) | 8 de 11  |
+|      0.025 | \(2.5442\times10^{-8}\) | 11 de 11 | \(5.2279\times10^{-8}\) | 11 de 11 |
+
+El error máximo es \(\max_j|u_1(t_j)-y(t_j)|\). Con \(h=0.1\)
+ambos errores máximos superan \(5\times10^{-7}\). Aun por debajo de
+ese umbral pueden diferir los redondeos. En b, con \(h=0.05\) y
+\(t=2\), se obtienen \(0.272588318\) y \(0.272588722\), que caen a
+lados distintos de \(0.2725885\).
+
+Con \(h=0.025\) ambos errores máximos son inferiores al umbral y los
+valores redondeados a seis decimales coinciden en los once nodos de
+cada ejercicio. Al pasar de \(h=0.05\) a \(h=0.025\), el error cae
+por factores de \(15.89\) en b y \(15.03\) en d, cercanos al factor
+\(2^4=16\) del régimen de convergencia de cuarto orden.
+
+#+LATEX: \clearpage
+** Ejecución del apartado b
+La imagen reproduce el comando, los datos de entrada y la salida de
+FreeFEM. La salida incluye las tablas para \(h=0.1\) y \(h=0.025\).
+
+#+ATTR_LATEX: :width 0.90\linewidth :height 0.82\textheight :options keepaspectratio
+[[https://codeberg.org/ia5/siani-mnic/src/commit/a51914bb5d7e71fc7c30af97206aee5e5bf7f09f/Entregas/Entregable-1-EDO-y-Sist-EDO/capturas/ejercicio_b.png][Captura del ejercicio b]]
+
+#+LATEX: \clearpage
+** Ejecución del apartado d
+#+ATTR_LATEX: :width 0.90\linewidth :height 0.82\textheight :options keepaspectratio
+[[https://codeberg.org/ia5/siani-mnic/src/commit/a51914bb5d7e71fc7c30af97206aee5e5bf7f09f/Entregas/Entregable-1-EDO-y-Sist-EDO/capturas/ejercicio_d.png][Captura del ejercicio d]]
+
+#+LATEX: \clearpage
+* Código FreeFEM del apartado b
+#+INCLUDE: "resolucion_b.edp" src cpp
+
+#+LATEX: \clearpage
+* Código FreeFEM del apartado d
+#+INCLUDE: "resolucion_d.edp" src cpp

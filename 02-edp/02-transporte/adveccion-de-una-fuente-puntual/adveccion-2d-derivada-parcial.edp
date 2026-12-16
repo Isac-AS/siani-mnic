@@ -1,0 +1,53 @@
+// problema de TRANSPORTE 2D SIN TERMINOS DE DIFUSION , SIN TERMINO DE REACCION, con f=0
+
+// OPCION APROX DERIVADA PARCIAL , formulacion integral estandar del met elementos finitos
+
+// se conoce solucion en el tiempo inicial en t=0
+
+/* se recomienda dt=0.001 para resultados precisos asegurando la convergencia con el tiempo si la aprox es con deriv parcial resp del tiempo*/
+
+
+real R=4;
+real A=1;
+real a=2;
+real b=0;
+real h=10;
+real nv=1.5;
+/* nro de vueltas que da la campana o fuente puntual en t=2*pi segundos */
+
+border C(t=0, 2*pi) { x=R*cos(t); y=R*sin(t); };
+mesh Th = buildmesh(C(400));
+fespace Uh(Th,P1);
+
+Uh w1 = -nv*y, w2 = nv*x;
+
+plot([w1,w2],wait=1);
+
+Uh u, v, uoldt = A*exp(-h*((x-a)^2 +(y-b)^2));  
+// en el punto P de coordenadas x=a y=b vease que uoldt es A, landa muy alto hace tender uoldt a cero, 
+
+
+
+real t,dt;
+dt=0.1;
+
+problem transporte (u,v) = 
+
+int2d(Th)(A*u*v/dt)-int2d(Th)(A*uoldt*v/dt)  // es la derivada parcial resp el tiempo
+
++ int2d(Th)(w1*dx(u)*v+w2*dy(u)*v);
+
+
+
+
+for (int m=0; m<2*pi/dt ; m++)
+{
+
+transporte;
+ 
+
+uoldt=u;
+
+t += dt;
+plot(u,cmm=" t="+t + ", min=" + u[].min + ", max=" + u[].max, nbiso=80);
+}

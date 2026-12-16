@@ -1,0 +1,155 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,graphicx,xcolor}
+\usepackage[margin=23mm]{geometry}
+\usepackage{fancyhdr}
+\usepackage[hidelinks,pdfauthor={},pdftitle={Entrega 3. Cadenas de Markov}]{hyperref}
+\definecolor{azul}{HTML}{174965}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{Métodos numéricos}\fancyhead[R]{Entrega 3}\fancyfoot[C]{\thepage}
+\setlength{\headheight}{14pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\newcommand{\titulo}[1]{\section*{\color{azul}#1}}
+\newcommand{\subt}[1]{\subsection*{\color{azul}#1}}
+\newcommand{\uno}{\boldsymbol{1}}
+\begin{document}
+\titulo{Ejercicio 2. Clasificar doce cadenas de Markov}
+Se pide decidir qué cadenas son regulares, cuáles son absorbentes y cuáles quedan fuera de ambas clases. Para cada cadena regular se busca su distribución de equilibrio. Para cada absorbente se calcula cuántas visitas cabe esperar a los estados transitorios.
+
+Numeramos los estados como las filas del enunciado, empezando en 1. Cada entrada $p_{ij}$ es la probabilidad de pasar de $i$ a $j$ en un paso. Así, cada fila suma uno y una distribución fila $v_n$ evoluciona según $v_{n+1}=v_n P$.
+
+\subt{Cadenas regulares y distribución de equilibrio}
+Una cadena es regular si existe un mismo número de pasos $m$ que permite ir de cualquier estado a cualquier otro con probabilidad positiva. Esto equivale a que todas las entradas de $P^m$ sean positivas. En ese caso hay una única distribución fija $\pi$ y, para cualquier distribución inicial, $v_n$ converge a $\pi$. Se resuelve
+\[
+  \pi P=\pi,\qquad \sum_j\pi_j=1.
+\]
+Las igualdades de balance de la tabla proceden de igualar las componentes de ambos lados. Escribimos $\pi=(x,y)$, $(x,y,z)$ o $(x,y,z,w)$ según corresponda.
+\begin{center}
+\begin{tabular}{ccll}
+\toprule
+Caso & $m$ con $P^m>0$ & Relaciones de balance & Distribución fija $\pi$\\
+\midrule
+(c) & 1 & $3x=4y$ & $(4,3)/7$\\
+(d) & 2 & $x=6y,\quad 4y=3z$ & $(18,3,4)/25$\\
+(g) & 2 & $x=y,\quad 4y=3z$ & $(3,3,4)/10$\\
+(j) & 3 & $w=x/10,\quad y=(x+z)/10,$ & $(30,7,40,3)/80$\\
+    & & $3z=3x+10w$ & \\
+\bottomrule
+\end{tabular}
+\end{center}
+Por ejemplo, en (d) el balance del estado 1 da $x=0{,}9x+0{,}6y$, mientras que el del estado 2 da $y=0{,}2y+0{,}6z$. De ahí $x=6y$ y $z=4y/3$. Sustituyendo en $x+y+z=1$ resulta $y=3/25$. Todas las entradas de $P^2$ son positivas. En particular, la transición $1\to2$, imposible en un paso, se consigue por $1\to3\to2$ con probabilidad $0{,}1\cdot0{,}6$.
+
+\subt{Cadenas que quedan fuera de ambas clases}
+\textbf{(b)} $P=I_2$. Ambos estados son absorbentes y $P^m=I_2$ para todo $m\ge1$. El solucionario clasifica este caso como \emph{ninguna de las dos}. En este caso degenerado se empieza ya absorbido. El conjunto de estados transitorios es vacío.
+
+\textbf{(e)} El estado 2 es absorbente. Sin embargo, partiendo de 1 o de 3 se permanece siempre en el conjunto $\{1,3\}$. Esto impide tanto alcanzar el estado absorbente como obtener una potencia positiva de $P$.
+
+\textbf{(i)} Los bloques $\{1,2\}$ y $\{3,4\}$ son clases cerradas. Las probabilidades de pasar de un bloque al otro valen cero en todas las potencias. Además, cada estado puede cambiar a otro, por lo que ninguno es absorbente.
+
+\textbf{(l)} El estado 4 es absorbente y 2 puede alcanzarlo. Pero $\{1,3\}$ es una clase cerrada desde la cual es imposible llegar a 4. La cadena queda fuera de ambas clases, como (e) e (i).
+
+\newpage
+\titulo{Ejercicio 2. Cadenas absorbentes}
+Un estado $i$ es absorbente si $p_{ii}=1$. En los casos absorbentes de esta entrega hay estados transitorios y desde cada uno se puede llegar a un estado absorbente. Para calcular la matriz fundamental se reúnen primero los estados transitorios, en el orden indicado para cada caso. Con ese orden,
+\[
+ P=\begin{pmatrix}Q&R\\0&I\end{pmatrix},\qquad
+ N=I+Q+Q^2+\cdots=(I-Q)^{-1}.
+\]
+La entrada $(Q^n)_{ij}$ da la probabilidad de estar en el transitorio $j$ al cabo de $n$ pasos desde $i$. Al sumar sobre los tiempos se obtiene $N_{ij}$, el número medio de visitas a $j$ antes de la absorción. El término $I$ cuenta la visita inicial.
+
+\textbf{(a)} El estado 1 es absorbente. Desde 2 hay probabilidad $1/5$ de entrar en 1 en cada intento. Así, $Q=(4/5)$ y $N=(5)$. Se esperan cinco pasos hasta la absorción desde 2.
+
+\textbf{(f)} El estado 3 es absorbente. Los estados 1 y 2 pueden saltar directamente a 3. En el orden transitorio $(1,2)$,
+\[
+ Q=\frac1{100}\begin{pmatrix}25&5\\50&30\end{pmatrix},\qquad
+ I-Q=\frac1{20}\begin{pmatrix}15&-1\\-10&14\end{pmatrix},\qquad
+ N=\frac1{10}\begin{pmatrix}14&1\\10&15\end{pmatrix}.
+\]
+Por ejemplo, el determinante de la matriz entera central es $15\cdot14-10=200$. Al invertirla y recuperar el factor 20 se obtiene la expresión de $N$.
+
+\textbf{(h)} El estado 3 es absorbente. Tanto 1 como 4 tienen salida directa a 3, y 2 puede pasar por 1. Al conservar las filas y columnas $(1,2,4)$ se obtiene
+\[
+ Q=\frac1{10}\begin{pmatrix}4&0&2\\1&8&1\\2&0&1\end{pmatrix},\qquad
+ N=\frac1{10}\begin{pmatrix}18&0&4\\11&50&8\\4&0&12\end{pmatrix}.
+\]
+En particular, $N_{22}=5$. Cada visita al estado 2 permite permanecer allí con probabilidad $0{,}8$. Una vez que se sale de 2 es imposible volver a él.
+
+\textbf{(k)} El estado 2 es absorbente y se alcanza directamente desde 1, 3 o 4. En el orden transitorio $(1,3,4)$,
+\[
+ Q=\frac1{10}\begin{pmatrix}2&4&1\\2&4&1\\1&2&3\end{pmatrix},\qquad
+ N=\frac15\begin{pmatrix}8&6&2\\3&11&2\\2&4&8\end{pmatrix}.
+\]
+
+\newpage
+\titulo{Ejercicio 31. El laberinto}
+Cada puerta de la habitación actual tiene la misma probabilidad de ser elegida. La rata se detiene al encontrar comida en A o F. En la figura 8.3 se ven las puertas A--B, B--C, C--D, C--E y E--F. La pared entre D y E se dibuja continua. Las cuatro respuestas del solucionario (pág. 513) se reproducen al añadir una puerta D--E. Calculamos primero esa lectura y después indicamos qué se obtiene con el plano impreso.
+
+\textbf{Modelo con puerta D--E.} El orden de los estados transitorios es $(B,C,D,E)$ y el de los absorbentes es $(A,F)$. Desde E se elige entre C, D y F con probabilidad $1/3$ cada una. Los bloques de transición son
+\[
+ Q=\begin{pmatrix}0&1/2&0&0\\1/3&0&1/3&1/3\\0&1/2&0&1/2\\0&1/3&1/3&0\end{pmatrix},\qquad
+ R=\begin{pmatrix}1/2&0\\0&0\\0&0\\0&1/3\end{pmatrix}.
+\]
+Para las visitas se calcula $N=(I-Q)^{-1}$. Para las probabilidades finales, condicionar por la primera puerta da $H=R+QH$, es decir, $H=NR$. Si $\uno$ es la columna de unos, $t=N\uno$ suma las visitas a estados transitorios, incluida la inicial, y da el número medio de pasos hasta la comida.
+\[
+ N=\frac1{11}\begin{pmatrix}16&15&8&9\\10&30&16&18\\8&24&26&21\\6&18&14&24\end{pmatrix},\quad
+ H=\frac1{11}\begin{pmatrix}8&3\\5&6\\4&7\\3&8\end{pmatrix},\quad
+ t=\frac1{11}\begin{pmatrix}48\\74\\79\\62\end{pmatrix}.
+\]
+
+\textbf{(a) Entradas en C partiendo de D.} La fila D y la columna C de $N$ dan $24/11$ entradas de media. Al partir de otra habitación, cada visita a C requiere cruzar una puerta.
+
+\textbf{(b) Habitaciones antes de encontrar comida partiendo de E.} La suma de la fila E da $(6+18+14+24)/11=62/11$ pasos de media hasta entrar en A o F. Es la magnitud que tabula el libro. Si se cuentan solo las entradas posteriores a la colocación en E y anteriores a la llegada a la comida, hay una menos por recorrido, $51/11$ de media.
+
+\textbf{(c) Encontrar comida en A partiendo de C.} Solo se entra en A por B. El producto de la fila C de $N$ por la columna A de $R$ da $(10/11)(1/2)=5/11$.
+
+\textbf{(d) Encontrar comida en F partiendo de E.} Solo se entra en F por E. El mismo cálculo da $(24/11)(1/3)=8/11$.
+
+\textbf{Lectura del plano impreso.} Sin la puerta D--E, desde D se va siempre a C y desde E se elige entre C y F con probabilidad $1/2$. Basta sustituir las filas D y E de $Q$ por $(0,1,0,0)$ y $(0,1/2,0,0)$ y poner $R_{EF}=1/2$. Se obtienen, en orden, \textbf{3 entradas}, \textbf{4 pasos}, $\boldsymbol{1/2}$ y $\boldsymbol{3/4}$. Los 4 pasos del apartado (b) corresponden a 3 entradas intermedias de media.
+
+\newpage
+\titulo{Ejercicio 9. La cola de la barbería}
+Un corte dura 15 minutos. El local admite a tres personas a la vez, una en el sillón y dos en espera. Quien consigue plaza permanece hasta recibir su corte. Si hay llegadas en un intervalo, la primera se produce al comienzo. El número de llegadas $A$ toma los valores $0,1,2,3$ con probabilidades $0{,}2$, $0{,}5$, $0{,}2$ y $0{,}1$. Usamos esta ley en cada paso, con independencia del estado anterior.
+
+\textbf{(a) Estados y transiciones.} Seguimos la convención del solucionario (pág. 514). $X_n$ cuenta a todos los clientes presentes, incluido el que ocupa el sillón. Los estados son $0,1,2,3$. Para pasar de un recuento al siguiente, si había $i>0$ clientes, uno termina su corte y quedan $i-1$ de los anteriores. Si el local estaba vacío, quedan cero. Se incorporan las llegadas del nuevo turno hasta llenar las tres plazas. Así,
+\[
+ X_{n+1}=\min\!\bigl(3,\max(0,X_n-1)+A_{n+1}\bigr).
+\]
+La tabla da el siguiente estado para cada llegada. Sumando las probabilidades que conducen al mismo estado se obtiene la matriz, con filas y columnas en el orden $0,1,2,3$.
+\[
+\begin{array}{c|cccc}
+ & a=0&a=1&a=2&a=3\\ \hline
+i=0&0&1&2&3\\
+i=1&0&1&2&3\\
+i=2&1&2&3&3\\
+i=3&2&3&3&3
+\end{array}
+\qquad
+P=\frac1{10}\begin{pmatrix}2&5&2&1\\2&5&2&1\\0&2&5&3\\0&0&2&8\end{pmatrix}.
+\]
+Las dos primeras filas coinciden porque en ambos casos quedan cero clientes del turno anterior. Si el local estaba lleno, quedan dos y basta una llegada para volver a llenarlo. De ahí que $p_{33}=0{,}5+0{,}2+0{,}1=0{,}8$.
+
+\textbf{(b) Distribución a los 30 minutos.} Al abrir hay cero o un cliente con igual probabilidad, de modo que $v_0=(1/2,1/2,0,0)$. Media hora equivale a dos pasos. El primer producto promedia las dos primeras filas y el segundo pondera las cuatro.
+\[
+ v_1=v_0P=\tfrac1{10}(2,5,2,1),\qquad
+ v_2=v_1P=\tfrac1{100}(14,39,26,21).
+\]
+Por ejemplo, para acabar con tres clientes se suman las cuatro contribuciones $0{,}2(0{,}1)+0{,}5(0{,}1)+0{,}2(0{,}3)+0{,}1(0{,}8)=0{,}21$.
+
+\textbf{(c) Distribución tras muchas horas.} Se puede ir entre cualesquiera dos estados en tres pasos, pues todos tienen un bucle y hacen falta como máximo tres transiciones para comunicarlos. Por tanto $P^3$ es positiva y la distribución converge a la solución de $\pi P=\pi$. Con $\pi=(x,y,z,w)$, los balances de los estados 0, 1 y 3 dan
+\[
+ x=0{,}2(x+y),\quad y=0{,}5(x+y)+0{,}2z,\quad
+ w=0{,}1(x+y)+0{,}3z+0{,}8w.
+\]
+Se obtiene $y=4x$, $z=15x/2$ y $w=55x/4$. Al normalizar,
+\[
+ \pi=\tfrac1{105}(4,16,30,55)\approx(0{,}0381,\;0{,}1524,\;0{,}2857,\;0{,}5238).
+\]
+A largo plazo, en el $52{,}38\,\%$ de los recuentos están ocupados el sillón y las dos plazas de espera.
+\newpage
+\titulo{Comprobación de los cálculos}
+Las capturas muestran las operaciones con aritmética racional en Python y SymPy. En la primera se comprueba la positividad de las potencias, se calculan los vectores fijos y se invierte $I-Q$ en cada caso con estados transitorios.
+\begin{center}\includegraphics[width=0.98\linewidth]{capturas/ejercicio-2.png}\end{center}
+En el laberinto se comprueban las cuatro respuestas para cada lectura del plano. En la barbería, \texttt{v} es la distribución inicial. La última igualdad verifica que el vector límite es fijo.
+\begin{center}\includegraphics[width=0.98\linewidth]{capturas/ejercicios-31-y-9.png}\end{center}
+\textbf{Referencia.} \emph{Finite Mathematics}, capítulo 8, en los apuntes de la asignatura. La figura 8.3 aparece en la página 16 del PDF del capítulo (segunda parte). Las respuestas a los ejercicios 31, 2 y 9 están en las páginas 30 y 31 del mismo PDF (págs. impresas 513 y 514).
+\end{document}

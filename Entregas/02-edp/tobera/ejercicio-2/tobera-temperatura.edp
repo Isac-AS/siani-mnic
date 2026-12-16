@@ -1,0 +1,177 @@
+// Ejercicio 2. Temperatura del aire en una tobera de 2 m.
+// Ejecutar en una carpeta de resultados: FreeFem++ -nw tobera-temperatura.edp
+// Genera tobera.msh, evolucion.tsv y los campos nodales campo-N.tsv.
+// Usar una carpeta de resultados distinta para cada malla.
+// Activar verCampos para mostrar cada instantanea en una sesion grafica.
+verbosity=0;
+bool verCampos=false;
+int nx=96, ny=48;
+// x e y en square son las coordenadas del cuadrado unidad.
+func real semialtura(real xx){return 0.375+0.125*cos(pi*xx);}
+mesh Th=square(nx,ny,[2*x,(2*y-1)*semialtura(2*x)],flags=3);
+// Etiquetas de square: 1 pared inferior, 2 salida, 3 pared superior, 4 entrada.
+fespace V(Th,P2);
+fespace Q(Th,P1);
+V u=0,v=0,w,testV,un,vn;
+Q p,q;
+macro advec(a,b,f) (a*dx(f)+b*dy(f)) //
+macro gradprod(a,b) (dx(a)*dx(b)+dy(a)*dy(b)) //
+
+// Flujo medio estacionario. Cierre de mezcla constante (m2/s) para este modelo.
+real nuMolecular=1.6e-5, nuT=0.003, prT=0.85;
+real nuFinal=nuMolecular+nuT, nu=0.05;
+// Newton con continuacion en viscosidad. p es la presion dividida por rho.
+// La salida tiene traccion natural nula para la forma viscosa nu*grad(u).
+while(true){
+    for(int iter=0;iter<20;++iter){
+        un=u; vn=v;
+        solve newton([u,v,p],[w,testV,q],solver=sparsesolver)=
+            int2d(Th)(nu*(gradprod(u,w)+gradprod(v,testV))
+                +(advec(un,vn,u)+advec(u,v,un))*w
+                +(advec(un,vn,v)+advec(u,v,vn))*testV
+                -p*(dx(w)+dy(testV))-q*(dx(u)+dy(v)))
+            -int2d(Th)(advec(un,vn,un)*w+advec(un,vn,vn)*testV)
+            +on(4,u=3*(1-4*y*y),v=0)+on(1,3,u=0,v=0);
+        un[]-=u[]; vn[]-=v[];
+        real cambio=max(un[].linfty,vn[].linfty);
+        if(cambio<1e-7) break;
+        assert(iter<19);
+    }
+    if(nu==nuFinal) break;
+    nu=max(nuFinal,0.5*nu);
+}
+// Temperaturas en grados Celsius. k y cp se expresan en unidades SI.
+real rho=1.20, cp=1007.3, k=0.02624, hc=10;
+real Tin=15, Text=25, Tini=25;
+real area=int2d(Th)(1.);
+real longitudSalida=int1d(Th,2)(1.);
+// Cota de la rapidez P2 a partir de sus seis coeficientes de Bernstein
+// por triangulo (la norma de una combinacion convexa no supera el maximo).
+real umax=0, hmin=1e10;
+for(int j=0;j<Th.nt;++j){
+    for(int a=0;a<3;++a){
+        int b=(a+1)%3;
+        real xa=Th[j][a].x, ya=Th[j][a].y;
+        real xb=Th[j][b].x, yb=Th[j][b].y;
+        real largo=sqrt((xa-xb)^2+(ya-yb)^2);
+        hmin=min(hmin,2*Th[j].area/largo);
+        real ux=u(xa,ya), uy=v(xa,ya);
+        real bx=2*u((xa+xb)/2,(ya+yb)/2)-(ux+u(xb,yb))/2;
+        real by=2*v((xa+xb)/2,(ya+yb)/2)-(uy+v(xb,yb))/2;
+        umax=max(umax,max(sqrt(ux^2+uy^2),sqrt(bx^2+by^2)));
+    }
+}
+real dt=0.9*hmin/umax;
+cout<<"hmin "<<hmin<<" umax-cota "<<umax<<" dt "<<dt
+    <<" caudales "<<-int1d(Th,4)(u*N.x+v*N.y)<<" "<<int1d(Th,2)(u*N.x+v*N.y)<<endl;
+
+// P1 con masa concentrada y difusion algebraica de primer orden.
+// Para cada arista se cancelan los coeficientes positivos fuera de la
+// diagonal y se conserva la suma de cada fila.
+// Forma conservativa del transporte. El flujo advectivo firmado de las
+// bocas y el intercambio difusivo de Robin se integran por separado.
+real alfa=k/(rho*cp)+nuT/prT;
+macro normalU() (u*N.x+v*N.y) //
+varf transporte(T,s)=int2d(Th)(alfa*gradprod(T,s)-T*advec(u,v,s))
+    +int1d(Th,2,4,qforder=7)(normalU*T*s);
+matrix K=transporte(Q,Q);
+int[int] filas, columnas;
+real[int] valores;
+[filas,columnas,valores]=K;
+for(int l=0;l<valores.n;++l){
+    int i=filas[l], j=columnas[l];
+    if(i<j){
+        real d=max(0.,max(K(i,j),K(j,i)));
+        K(i,j)-=d; K(j,i)-=d;
+        K(i,i)+=d; K(j,j)+=d;
+    }
+}
+// La incognita es T-Tin para imponer cero en la entrada.
+varf intercambio(T,s)=int1d(Th,2,qfe=qf1pElump)(hc/(rho*cp)*T*s)+on(4,T=0);
+varf exterior(T,s)=int1d(Th,2)(hc/(rho*cp)*(Text-Tin)*s);
+varf masa(T,s)=int2d(Th,qft=qf1pTlump)(T*s/dt);
+matrix R=intercambio(Q,Q), M=masa(Q,Q);
+matrix S=K+R;
+matrix B=S+M;
+set(S,solver=sparsesolver);
+set(B,solver=sparsesolver);
+real[int] fuente=exterior(0,Q);
+Q thetaEst,theta=(x<1e-10 ? 0 : Tini-Tin),diferencia;
+thetaEst[]=S^-1*fuente;
+// Integrales independientes del tiempo para diagnosticar el balance
+// por metro de profundidad. Las potencias son relativas a Tin.
+varf integralArea(dummy,s)=int2d(Th)(s);
+varf integralBoca(dummy,s)=int1d(Th,2)(s);
+varf avance(dummy,s)=int1d(Th,2,qforder=7)(max(normalU,0.)*s);
+varf retorno(dummy,s)=int1d(Th,2,qforder=7)(min(normalU,0.)*s);
+real[int] areaNodo=integralArea(0,Q), bocaNodo=integralBoca(0,Q);
+real[int] sale=avance(0,Q), vuelve=retorno(0,Q);
+real caudalSale=sale.sum, caudalRetorno=-vuelve.sum;
+real caudalEntrada=-int1d(Th,4)(normalU);
+assert(abs(caudalEntrada-(caudalSale-caudalRetorno))<1e-8);
+cout<<"Q entrada, saliente y retorno: "<<caudalEntrada<<" "<<caudalSale<<" "<<caudalRetorno<<endl;
+// Reaccion discreta en los nodos de Dirichlet antes de imponer Tin.
+// En ellos theta y su incremento son cero. El termino de Robin actua en x=2.
+Q esEntrada=(x<1e-10), cambioPaso=0;
+real[int] reaccionEntrada=K'*esEntrada[];
+real[int] rhs(Q.ndof);
+real t=0, errorMax=1e10;
+real[int] isotermas=15.:0.5:25.;
+int paso=0, foto=0;
+real[int] tiempos=[0.,0.25,0.5,1.,2.,5.];
+ofstream serie("evolucion.tsv");
+serie.precision(12);
+serie<<"t_s\tmedia_C\tsalida_C\tmax_C\terror_max_K\tcalor_entrada_por_salida_W_m"
+     <<"\taire_saliente_C\tadveccion_neta_saliente_W_m\tpotencia_dirichlet_entrante_W_m"
+     <<"\talmacenamiento_W_m\tresiduo_balance_W_m"<<endl;
+savemesh(Th,"tobera.msh");
+while(true){
+    diferencia[]=theta[]-thetaEst[];
+    errorMax=diferencia[].linfty;
+    bool fin=errorMax<0.01;
+    bool guardar=fin;
+    if(foto<tiempos.n) guardar=guardar || t+dt/2>=tiempos[foto];
+    real Tsal=Tin+(bocaNodo'*theta[])/longitudSalida;
+    real Tout=Tin+(sale'*theta[])/caudalSale;
+    real potenciaRobin=hc*longitudSalida*(Text-Tsal);
+    real advNeta=rho*cp*((sale'*theta[])+(vuelve'*theta[]));
+    real potenciaEntrada=rho*cp*(reaccionEntrada'*theta[]);
+    real almacen=rho*cp*(areaNodo'*cambioPaso[])/dt;
+    real residuo=almacen+advNeta-potenciaRobin-potenciaEntrada;
+    if(paso>0) assert(abs(residuo)<1e-5);
+    assert(theta[].min>=-1e-8 && theta[].max<=Text-Tin+1e-8);
+    if(guardar || paso%100==0){
+        serie<<t<<"\t"<<Tin+(areaNodo'*theta[])/area<<"\t"<<Tsal
+             <<"\t"<<Tin+theta[].max<<"\t"<<errorMax<<"\t"<<potenciaRobin
+             <<"\t"<<Tout<<"\t"<<advNeta<<"\t"<<potenciaEntrada;
+        // En t=0 aun no se ha dado un paso para estimar la derivada.
+        if(paso==0) serie<<"\tNA\tNA"<<endl;
+        else serie<<"\t"<<almacen<<"\t"<<residuo<<endl;
+    }
+    if(guardar){
+        string nombre="campo-"+foto+".tsv";
+        ofstream datos(nombre);
+        datos.precision(12);
+        datos<<"# t_s "<<t<<endl<<"# x_m y_m T_C u_m_s v_m_s T_est_C"<<endl;
+        for(int i=0;i<Th.nv;++i){
+            real xx=Th(i).x, yy=Th(i).y;
+            datos<<xx<<"\t"<<yy<<"\t"<<Tin+theta(xx,yy)<<"\t"<<u(xx,yy)<<"\t"
+                 <<v(xx,yy)<<"\t"<<Tin+thetaEst(xx,yy)<<endl;
+        }
+        if(verCampos){
+            Q temperatura=Tin+theta;
+            plot(temperatura,fill=true,value=true,viso=isotermas,
+                 cmm="Temperatura (C), t (s) = "+t,wait=true);
+        }
+        foto++;
+    }
+    if(fin)break;
+    assert(t<600);
+    rhs=M*theta[];
+    rhs+=fuente;
+    cambioPaso[]=theta[];
+    theta[]=B^-1*rhs;
+    cambioPaso[]=theta[]-cambioPaso[];
+    paso++; t=paso*dt;
+}
+cout<<"t final "<<t<<" error max "<<errorMax<<" pasos "<<paso<<endl;

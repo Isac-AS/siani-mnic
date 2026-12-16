@@ -1,0 +1,86 @@
+// Apartado c. Plantilla del tema: rk4-tercer-orden.edp.
+real XI=0, XF=3;
+int intervalos=15;
+
+func real f1(real X,real Y1,real Y2,real Y3) { return (Y2);}
+func real f2(real X,real Y1,real Y2,real Y3) { return (Y3);}
+func real f3(real X,real Y1,real Y2,real Y3) { return (exp(X)-2*Y3+Y2+2*Y1);}
+func real exacta(real t) {
+    return (43./36. + t/6.)*exp(t) + exp(-t)/4. - 4.*exp(-2*t)/9.;
+}
+
+cout.precision(12);
+cout << "Apartado c | intervalo [" << XI << ", " << XF << "]"
+     << " | h inicial = " << (XF-XI)/intervalos << endl;
+cout << "Estado inicial (y y derivadas): 1 2 0" << endl;
+
+// Se ensaya el paso del libro y, si hace falta, se divide por dos.
+bool verificado = false;
+for (int sub=1; sub<=64 && !verificado; sub*=2) {
+    int N=intervalos*sub;
+    real h=(XF-XI)/N, X=XI;
+    real Y1=1, Y2=2, Y3=0;
+    real k11,k21,k31,k12,k22,k32,k13,k23,k33,k14,k24,k34,Z1,Z2,Z3;
+    real[int] valores(intervalos+1);
+    valores[0]=Y1;
+    // Cada vuelta avanza un paso completo mediante las cuatro etapas.
+    for (int i=1; i<=N; ++i) {
+        k11=f1(X,Y1,Y2,Y3);
+        k21=f2(X,Y1,Y2,Y3);
+        k31=f3(X,Y1,Y2,Y3);
+
+        X=X+0.5*h;
+
+        Z1=Y1+0.5*h*k11;
+        Z2=Y2+0.5*h*k21;
+        Z3=Y3+0.5*h*k31;
+
+        k12=f1(X,Z1,Z2,Z3);
+        k22=f2(X,Z1,Z2,Z3);
+        k32=f3(X,Z1,Z2,Z3);
+
+        Z1=Y1+0.5*h*k12;
+        Z2=Y2+0.5*h*k22;
+        Z3=Y3+0.5*h*k32;
+
+        k13=f1(X,Z1,Z2,Z3);
+        k23=f2(X,Z1,Z2,Z3);
+        k33=f3(X,Z1,Z2,Z3);
+
+        X=X+0.5*h;
+        Z1=Y1+h*k13;
+        Z2=Y2+h*k23;
+        Z3=Y3+h*k33;
+
+        k14=f1(X,Z1,Z2,Z3);
+        k24=f2(X,Z1,Z2,Z3);
+        k34=f3(X,Z1,Z2,Z3);
+
+        Y1=Y1+h*(k11+2*k12+2*k13+k14)/6;
+        Y2=Y2+h*(k21+2*k22+2*k23+k24)/6;
+
+        Y3=Y3+h*(k31+2*k32+2*k33+k34)/6;
+        if (i % sub == 0) valores[i/sub]=Y1;
+    }
+
+    // Se compara y en los nodos originales, incluido el inicial.
+    real errorMax=0.;
+    int iguales=0;
+    for (int i=0; i<=intervalos; ++i) {
+        real t=XI+i*(XF-XI)/intervalos, ref=exacta(t);
+        errorMax=max(errorMax, abs(valores[i]-ref));
+        iguales += (round(1e4*valores[i]) == round(1e4*ref));
+    }
+    cout << "h=" << h << "  error max=" << errorMax
+         << "  redondeos iguales=" << iguales << "/" << intervalos+1 << endl;
+    verificado = iguales == intervalos+1 && errorMax < 0.00005;
+    if (verificado || sub == 1) {
+        cout << "t    RK4    exacta    error absoluto" << endl;
+        for (int i = 0; i <= intervalos; ++i) {
+            real t = XI + i*(XF-XI)/intervalos;
+            cout << t << "  " << valores[i] << "  " << exacta(t)
+                 << "  " << abs(valores[i]-exacta(t)) << endl;
+        }
+    }
+}
+assert(verificado);

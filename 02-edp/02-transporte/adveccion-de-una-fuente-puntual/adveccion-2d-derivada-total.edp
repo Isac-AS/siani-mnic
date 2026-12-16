@@ -1,0 +1,32 @@
+// PROBLEMA TRANSPORTE SIN DIFUSION SIN REACCION CON IMPLEMENTACION DERIVADA TOTAL 
+
+real R=4;
+real A=1;
+real a=2;
+real b=0;
+real h=10;
+real nv=1.5;
+/* nro de vueltas que da la campana o fuente puntual en t=2*pi segundos*/
+
+border C(t=0, 2*pi) { x=R*cos(t); y=R*sin(t); };
+mesh Th = buildmesh(C(400));
+fespace Uh(Th,P1);
+
+Uh w1 = -nv*y, w2 = nv*x;
+
+plot([w1,w2],wait=1);
+
+Uh u, v, uoldt = A*exp(-h*((x-a)^2 +(y-b)^2));// corresponde a una campana , si R es muy grande equivale a modelar delta en el punto x=a , y=b
+real dt = 0.1,t=0; 
+
+
+for (int m=0; m<2*pi/dt ; m++)
+{
+ 
+u=convect([w1,w2],-dt,uoldt);
+
+uoldt=u;
+
+t += dt;
+plot(u,cmm=" t="+t + ", min=" + u[].min + ", max=" + u[].max, nbiso=80);
+}

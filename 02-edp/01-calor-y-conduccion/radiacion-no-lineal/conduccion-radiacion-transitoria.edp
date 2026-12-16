@@ -1,0 +1,76 @@
+
+// CONDUCCION   NO LINEAL ESTACIONARIO
+
+int n=40;
+
+real pi2=2*pi;
+border e(t=0,pi2) {x=0.25*cos(t); y=0.25*sin(t);label=2;};
+
+border aa (t=1,-1) {x=t;y=1;label=3;};
+border bb (t=1,-1) {x=-1;y=t;label=3;};
+border cc (t=-1,1) {x=t;y=-1;label=3;};
+border dd (t=-1,1) {x=1;y=t;label=3;};
+
+mesh malla = buildmesh(aa(n)+bb(n)+cc(n)+dd(n)+e(-2*n));
+
+fespace Vh(malla,P2);
+Vh u,v,kk,uold,uoldt,uc,error,B; // VARIABLES QUE INTERVIENEN EN LAS INTEGRALES 
+
+// u es la incognita, v es la funcion test 
+// si no decimos nada el primer valor sera cero, pues todas las variables
+// automaticamente al definirse son puestas todas a cero
+// uold es la calculada en iteracion anterior de linealizacion
+
+
+func real k(real T) { return (0.37 + 0.0001764*T);}  // interpolacion lineal de la conduct en temepratura en grado Celsius
+
+real a=1;  // densidad *capacidad calorif
+
+real T=1., dt=0.01;
+
+real sigma = 5.6704*1e-8; //Constante de Stefan-Boltzmann [W/m2.K4]
+real emisivity = 0.8;
+real uf=700+273.15;
+
+problem calor (u,v) = int2d (malla)  (a*u*v/dt ) - int2d(malla) (a*uoldt*v/dt)+  // integral derivada respecto del tiempo
+int2d (malla)(kk*dx(u)*dx(v)+kk*dy(u)*dy(v))+ 
+int1d (malla,2)(sigma*emisivity*B*u*v)-int1d (malla,2)(sigma*emisivity*B*uf*v)
++on (3,u=293.15);
+
+real u0 = 20 + 273.15;  //Condicion Dirichlet del contorno exterior (cuadrado) [K]
+uold=u0;
+
+uoldt=u0;
+for(real t=0;t<=T;t+=dt) // bucle de iteraciones en el tiempo t desde t=0 hasta t=T
+
+{
+uold=u0;
+real ErrorL2 = 1.; 
+real ErrorH1 = 1.; 
+
+while(sqrt(ErrorL2+ErrorH1) > 1.e-6)
+{
+	//Conductividad térmica 
+	kk = k(uold); 
+	B=(uold^2+uf*uf)*(uold+uf);
+
+	calor;  // calcula u
+
+	uc = u-273.15;
+	plot(uc, value=1);
+	
+	error=u-uold;
+
+	ErrorH1 = int2d(malla)(dx(error)^2+dy(error)^2);
+	ErrorL2 = int2d(malla)(error^2);
+	cout << " Error seminorma H1 = " <<sqrt( ErrorH1) <<endl;
+	cout << " Error L2 = " << sqrt(ErrorL2) <<endl;
+	cout << " Error norma H1 = " << sqrt(ErrorL2+ErrorH1) <<endl;
+	
+uold=u;  
+
+}   // acaba de linealizar
+
+uoldt =u;
+
+}   // cierre del bucle de iteraciones de tiempo

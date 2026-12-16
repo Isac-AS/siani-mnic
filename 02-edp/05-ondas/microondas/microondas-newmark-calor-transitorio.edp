@@ -1,0 +1,277 @@
+// ============================================================================
+// MODIFICACION DEL ARCHIVO ORIGINAL:
+// "102  simulacion temperatura microonda(2).edp"
+//
+// 1. Se respeta la geometria 20x20, alimento 2x12, labels 1,2,3 y malla P1.
+// 2. Se sustituye Helmholtz COMPLEJO por ECUACION DE ONDAS REAL EN EL TIEMPO.
+// 3. Esquema de Newmark: gamma=1/2, beta=1/4 (aceleracion media).
+// 4. Tras el regimen armonico, obtenemos ur,ui por Fourier y calculamos
+//    ff=1e5*(ur^2+ui^2)*R, igual que en el ejemplo original.
+// 5. Resolvemos el CALOR TRANSITORIO T_t-Delta(T)=ff con Euler implicito.
+// 6. Conservamos u=0 en label 1; puerto en label 2; T=0 en labels 1,2.
+//
+// NOTA: unidades y valores ADIMENSIONALES/ACADEMICOS como en el ORIGINAL.
+// NO es un horno real de 2.45 GHz ni emplea propiedades termicas en SI.
+// VERSION COMPATIBLE CON HELMHOLTZ ORIGINAL: R P1 y fuente completa P1.
+// Se conserva su discretizacion para comparar ambos metodos; no se ajusta 1e5.
+// ============================================================================
+
+real pi0=acos(-1.0);
+
+// ---------------- 1. GEOMETRIA ORIGINAL -------------------------------
+real a=20, b=20, c=15, d=8, e=2, l=12, f=2, g=2;
+
+border a0(t=0,1) {x=a*t; y=0;label=1;}
+border a1(t=1,2) {x=a; y=b*(t-1);label=1;}
+border a2(t=2,3) {x=a*(3-t); y=b;label=1;}
+border a3(t=3,4) {x=0; y=b-(b-c)*(t-3);label=1;}
+border a4(t=4,5) {x=0; y=c-(c-d)*(t-4);label=2;}
+border a5(t=5,6) {x=0; y=d*(6-t);label=1;}
+
+border b0(t=0,1) {x=a-f+e*(t-1);y=g;label=3;}
+border b1(t=1,4) {x=a-f;y=g+l*(t-1)/3;label=3;}
+border b2(t=4,5) {x=a-f-e*(t-4);y=l+g;label=3;}
+border b3(t=5,8) {x=a-e-f;y=l+g-l*(t-5)/3;label=3;}
+
+int n=2; // mismo refinamiento que en el original
+mesh Th1=buildmesh(a0(10*n)+a1(10*n)+a2(10*n)
+                    +a3(10*n)+a4(10*n)+a5(10*n));
+mesh Th2=buildmesh(b0(5*n)+b1(10*n)+b2(5*n)+b3(10*n));
+mesh Th=buildmesh(a0(10*n)+a1(10*n)+a2(10*n)
+                  +a3(10*n)+a4(10*n)+a5(10*n)
+                  +b0(5*n)+b1(10*n)+b2(5*n)+b3(10*n));
+plot(Th,wait=false,ps="malla_microonda_Newmark.eps",cmm="Malla original");
+
+int meat=Th(17,2.5).region;
+int air=Th(0.01,0.01).region;
+cout << "Regiones: aire=" << air << " alimento=" << meat << endl;
+if(meat==air){
+  cout << "ERROR: el mallado no distingue las dos regiones." << endl;
+  exit(1);
+}
+
+fespace Vh(Th,P1);
+fespace M0(Th,P0);
+// R debe coincidir con el P1 del archivo Helmholtz original.
+Vh R=(region-air)/(1.0*meat-air);
+// Indicador geometrico P0 solo para area y diagnosticos, NO para la fuente.
+M0 Rgeom=(region==meat);
+real areaAlimento=int2d(Th)(Rgeom);
+cout << "Area alimento calculada=" << areaAlimento << " (esperada 24)" << endl;
+if(abs(areaAlimento-24.0)>1.0){
+  cout << "ERROR: revisar malla del alimento / regiones." << endl;
+  exit(1);
+}
+
+// -------------- 2. CORRESPONDENCIA CON HELMHOLTZ ORIGINAL -------------
+// El ORIGINAL resuelve, en forma fuerte:
+//   (1-0.5i)*Delta(U)+(1+R)*U=0
+// => Delta(U)+[(1+R)/(1-0.5i)]*U=0
+// => Delta(U)+[0.8*(1+R)+0.4i*(1+R)]*U=0.
+//
+// La EDP REAL siguiente tiene exactamente ese limite armonico para omega=1:
+//   m(x,y)*u_tt + d(x,y)*u_t - Delta(u)=0,
+// con u(t)=Re(U*exp(-i*omega*t)), omega=1:
+//   m = 0.8*(1+R), d=0.4*(1+R).
+// El amortiguamiento en aire tambien se conserva: existia en el ORIGINAL.
+// El "tiempo" es adimensional. No corresponde a microondas reales de GHz.
+real omega=1.0;
+Vh masa=0.8*(1.0+R);
+Vh amort=0.4*(1.0+R);
+
+real beta=0.25, gamma=0.50;
+real dtEM=0.05;
+real periodo=2.0*pi0/omega;
+int nPeriodos=20;
+int nEM=int(nPeriodos*periodo/dtEM+0.5);
+int nProm=int(6.0*periodo/dtEM+0.5); // ultimos ~6 periodos
+real tRampa=2.0*periodo; // excitacion suave evita impulso inicial
+
+Vh u=0.0, vel=0.0, acel=0.0, acelNueva=0.0;
+Vh uPred=0.0, vPred=0.0;
+Vh sumaCos=0.0, sumaSin=0.0;
+real sumaCuadAlimento=0.0; // integrar u^2 directamente, sin interpolarlo en P1
+Vh ur=0.0, ui=0.0;
+Vh w;
+real drive=0.0;
+int reutilizarEM=0;
+
+// DEPURACION: formas bilineal y lineal en integrales distintas.
+// ---------------- 3. NEWMARK IMPLICITO ---------------------------------
+// Predictores:
+//   uPred=u^n+dt*vel^n + (1/2-beta)*dt^2*acel^n
+//   vPred=vel^n+(1-gamma)*dt*acel^n
+// Resolver en cada paso:
+// (M+gamma*dt*C+beta*dt^2*K)*acelNueva = -C*vPred-K*uPred.
+//
+// En el puerto original la amplitud espacial es
+// sin(pi*(y-c)/(c-d)), y ahora se multiplica por drive(t)=cos(omega*t).
+// Rampa inicial en 2 periodos para u(0)=u_t(0)=0.
+//
+// La condicion para aceleracion se obtiene DE la condicion de Dirichlet:
+//   acelNueva=(uBC(tn+1)-uPred)/(beta*dt^2).
+problem ondaNewmark(acelNueva,w,solver=UMFPACK,init=reutilizarEM)
+  = int2d(Th)(
+        (masa+gamma*dtEM*amort)*acelNueva*w
+      + beta*dtEM*dtEM*(dx(acelNueva)*dx(w)+dy(acelNueva)*dy(w))
+    )
+  + int2d(Th)(
+        amort*vPred*w
+      + dx(uPred)*dx(w)+dy(uPred)*dy(w)
+    )
+  + on(1,acelNueva=(0.0-uPred)/(beta*dtEM*dtEM))
+  + on(2,acelNueva=(drive*sin(pi0*(y-c)/(c-d))-uPred)/(beta*dtEM*dtEM));
+
+ofstream historicoEM("microonda_Newmark_campo_tiempo.csv");
+historicoEM << "t;u_min;u_max;energia_campo" << endl;
+
+cout << "=== NEWMARK PARA ONDA ELECTROMAGNETICA ===" << endl;
+cout << "beta=" << beta << " gamma=" << gamma << " dt=" << dtEM
+     << " pasos=" << nEM << " tiempo total=" << nEM*dtEM << endl;
+
+int tomas=0;
+for(int it=1;it<=nEM;it++){
+  real t=it*dtEM;
+  real rampa=1.0;
+  if(t<tRampa) rampa=0.5*(1.0-cos(pi0*t/tRampa));
+  drive=rampa*cos(omega*t);
+
+  uPred=u+dtEM*vel+(0.5-beta)*dtEM*dtEM*acel;
+  vPred=vel+(1.0-gamma)*dtEM*acel;
+
+  ondaNewmark;
+  reutilizarEM=1;
+
+  u=uPred+beta*dtEM*dtEM*acelNueva;
+  vel=vPred+gamma*dtEM*acelNueva;
+  acel=acelNueva;
+
+  // Ultimos 6 periodos: extraccion de componentes del fasor.
+  if(it>nEM-nProm){
+      sumaCos=sumaCos+u*cos(omega*t);
+      sumaSin=sumaSin+u*sin(omega*t);
+      sumaCuadAlimento=sumaCuadAlimento+int2d(Th)(Rgeom*u*u);
+      tomas=tomas+1;
+  }
+
+  if(it==1 || it%50==0 || it==nEM){
+      real energia=0.5*int2d(Th)(masa*vel*vel+dx(u)^2+dy(u)^2);
+      historicoEM << t << ";" << u[].min << ";" << u[].max
+                  << ";" << energia << endl;
+  }
+  if(it%250==0){
+      cout << "onda: t=" << t << " uMin=" << u[].min
+           << " uMax=" << u[].max << endl;
+      plot(u,fill=true,wait=false,cmm="Onda Newmark: campo real");
+  }
+}
+
+if(tomas<1){cout << "ERROR: promedio temporal vacio" << endl;exit(1);}
+ur=2.0*sumaCos/tomas;
+ui=2.0*sumaSin/tomas;
+
+// Control de periodicidad: <u^2> debe ser ~ (ur^2+ui^2)/2.
+real modCuad=int2d(Th)(Rgeom*(ur*ur+ui*ui));
+real ampCuadMed=2.0*sumaCuadAlimento/tomas;
+cout << "=== EXTRACCION DEL FASOR ===" << endl;
+cout << "Numero de muestras=" << tomas << endl;
+cout << "Int alimento |U|^2=" << modCuad << endl;
+cout << "Int alimento 2*<u^2>=" << ampCuadMed << endl;
+if(abs(ampCuadMed)>1.e-12)
+  cout << "Discrepancia relativa media: "
+       << 100.0*abs(modCuad-ampCuadMed)/ampCuadMed << " %" << endl;
+
+plot(ur,fill=true,wait=false,ps="rmuonde_Newmark.eps",cmm="Fasor: parte real");
+plot(ui,fill=true,wait=false,ps="imuonde_Newmark.eps",cmm="Fasor: parte imaginaria");
+
+// ---------------- 4. DIFUSION DE CALOR TRANSITORIA ---------------------
+// ORIGINAL: -Delta(T)=1e5*(ur^2+ui^2)*R, con T=0 en frontera 1 y 2.
+// NUEVO:     T_t-Delta(T)=1e5*(ur^2+ui^2)*R,
+//            T(x,y,0)=0 y las mismas fronteras 1 y 2.
+// Euler implicito (T^{n+1}-T^n)/dtCalor - Delta(T^{n+1})=ff.
+// La ecuacion de CALOR es de primer orden en tiempo: NO se usa Newmark aqui.
+// El valor 1e5 es exactamente el del ejercicio original.
+// Igual que Helmholtz: interpolar en P1 el producto COMPLETO, incluido R.
+Vh ff=1.e5*(ur*ur+ui*ui)*R;
+Vh T=0.0, TAnterior=0.0, TEstacionaria=0.0, vv;
+real dtCalor=0.5, tiempoCalor=120.0;
+int nCalor=int(tiempoCalor/dtCalor+0.5);
+int reutilizarCalor=0;
+
+problem calorEvolutivo(T,vv,solver=UMFPACK,init=reutilizarCalor)
+  = int2d(Th)(
+       (T/dtCalor)*vv
+       + dx(T)*dx(vv)+dy(T)*dy(vv)
+    )
+   -int2d(Th)(
+       (TAnterior/dtCalor+ff)*vv
+    )
+   +on(1,2,T=0.0);
+
+// Referencia estacionaria del modelo ORIGINAL, solo para verificar la
+// tendencia del nuevo problema de calor evolutivo.
+problem calorEstacionario(TEstacionaria,vv,solver=UMFPACK)
+  = int2d(Th)(dx(TEstacionaria)*dx(vv)+dy(TEstacionaria)*dy(vv))
+  - int2d(Th)(ff*vv)
+  + on(1,2,TEstacionaria=0.0);
+calorEstacionario;
+
+// Comprobacion directa con Helmholtz en LA MISMA MALLA y con el mismo R P1.
+Vh<complex> UH, pruebaH;
+solve referenciaHelmholtz(UH,pruebaH,solver=UMFPACK)
+  = int2d(Th)((1+R)*UH*pruebaH
+      -(1-0.5i)*(dx(UH)*dx(pruebaH)+dy(UH)*dy(pruebaH)))
+  + on(1,UH=0) + on(2,UH=sin(pi0*(y-c)/(c-d)));
+Vh urH=real(UH), uiH=imag(UH);
+Vh fuenteH=1.e5*(urH*urH+uiH*uiH)*R;
+Vh TH=0.0;
+solve temperaturaHelmholtz(TH,vv,solver=UMFPACK)
+  = int2d(Th)(dx(TH)*dx(vv)+dy(TH)*dy(vv))
+  - int2d(Th)(fuenteH*vv) + on(1,2,TH=0);
+cout << "=== COMPARACION CON HELMHOLTZ ORIGINAL ===" << endl;
+cout << "Tmax Helmholtz=" << TH[].max << endl;
+cout << "Tmax estacionaria con fuente Newmark=" << TEstacionaria[].max << endl;
+cout << "Diferencia relativa Tmax (por ciento)="
+     << 100*abs(TEstacionaria[].max-TH[].max)/max(abs(TH[].max),1.e-20) << endl;
+cout << "Diferencia relativa L2 de temperaturas="
+     << sqrt(int2d(Th)((TEstacionaria-TH)^2)/max(int2d(Th)(TH^2),1.e-30)) << endl;
+
+
+ofstream historicoT("microonda_Newmark_temperatura_tiempo.csv");
+historicoT << "t;T_min;T_max;T_media_alimento;error_L2_respecto_estacionario" << endl;
+real normTStat=sqrt(int2d(Th)(TEstacionaria*TEstacionaria));
+if(normTStat<1.e-20) normTStat=1.0;
+
+cout << "=== ECUACION DE CALOR EVOLUTIVA ===" << endl;
+for(int it=1;it<=nCalor;it++){
+    TAnterior=T;
+    calorEvolutivo;
+    reutilizarCalor=1;
+    real t=dtCalor*it;
+    real tMedio=int2d(Th)(Rgeom*T)/areaAlimento;
+    real errorL2=sqrt(int2d(Th)((T-TEstacionaria)^2))/normTStat;
+    historicoT << t << ";" << T[].min << ";" << T[].max
+               << ";" << tMedio << ";" << errorL2 << endl;
+    if(it%20==0 || it==1 || it==nCalor){
+       cout << "calor: t=" << t << " Tmin=" << T[].min
+            << " Tmax=" << T[].max << " Tmedia_alimento=" << tMedio
+            << " error vs estacionaria=" << errorL2 << endl;
+    }
+    if(it==int(nCalor/4) || it==int(nCalor/2) || it==nCalor)
+        plot(T,fill=true,wait=false,
+             cmm="Temperatura - difusion transitoria");
+}
+
+cout << "=== RESULTADOS ===" << endl;
+cout << "T final minima/maxima=" << T[].min << " / " << T[].max << endl;
+cout << "T estacionaria min/max=" << TEstacionaria[].min
+     << " / " << TEstacionaria[].max << endl;
+cout << "Se han generado los CSV de onda y temperatura." << endl;
+
+Vh ffDibujar=ff;
+plot(ffDibujar,fill=true,wait=false,ps="fuente_microonda_Newmark.eps",
+     cmm="Fuente P1 compatible con Helmholtz original");
+plot(T,fill=true,value=true,wait=false,ps="tempmuonde_Newmark.eps",
+     cmm="Temperatura final Newmark + calor evolutivo");
+plot(TEstacionaria,fill=true,value=true,wait=true,
+     cmm="Temperatura estacionaria de referencia");

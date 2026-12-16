@@ -1,0 +1,125 @@
+// IMPLEMENTACION DE REGIONES O SUBDOMINIOS LOS CUALES CORRESPONDEN A DISTINTAS CARACTERISTICAS
+
+// AQUI CONDUCTIVIDADES DISTINTAS DE LAS PAREDES.TECHO,SUELO
+// tambien hay aire en el interior de la habitacion,  asi tenemos regiones solidas y una de aire
+
+int n=30;
+
+
+//dimensiones de longitud  en cm
+
+border a (t=0,600) {x=t;y=0;label=1;}; 
+// contorno del suelo en contacto con el terreno
+
+border b (t=0,20) {x=600;y=t;label=1;};
+border c (t=20,290) {x=600;y=t;label=2;};
+border d (t=290,320) {x=600;y=t;label=2;};
+
+/* label 2 contorno pared derecha en contacto con el aire exterior */
+
+border e (t=600,0) {x=t;y=320;label=4;}; //techo
+
+border f (t=320,290) {x=0;y=t;label=3;};
+border g (t=290,20) {x=0;y=t;label=3;};
+border h (t=20,0) {x=0;y=t;label=1;};
+
+/* label 3 contorno pared izquierda en contacto con el aire exterior */
+
+border ii (t=0,25) {x=t;y=290;label=2;};
+border j (t=25,575) {x=t;y=290;label=2;};
+border k (t=575,600) {x=t;y=290;label=2;};
+
+border l (t=0,25) {x=t;y=20;label=5;};
+border m (t=25,575) {x=t;y=20;label=5;};
+border nn (t=575,600) {x=t;y=20;label=5;};
+
+border r (t=20,290) {x=25;y=t;label=5;};
+border s (t=20,290) {x=575;y=t;label=5;};
+
+/* contornos con label 5 son interfases entre subdominios  */
+
+mesh malla = buildmesh(a(4*n)+b(12*n)+c(n)+d(6*n)+e(4*n)+f(6*n)+g(n)+h(12*n)+ii(n)+j(n)+k(n)+l(n)+m(n)+nn(n)+r(n)+s(n));
+ 
+plot(malla,wait=1);
+
+// ***************************************************   NUEVO : distintos materiales o subdominios  *************************
+
+
+fespace Vhh(malla,P1);
+Vhh reg=region;
+
+int suelo = reg(300.,10.); 
+
+/*  puntos (x,y) con los mismos contornos que los contornos del punto x=300  y=10  forman el material suelo */
+
+int techo = reg(300.,300.);
+int paredizda = reg(0.15,200.);
+int pareddcha = reg(585,200.);
+int aire = reg(300.,200.);
+
+plot (reg, wait=1,fill=1);
+
+// ***************************************************************************************************************************
+
+real k4,k1,k23,ka;
+
+k4=6.;	// conductividad termica W/(m  )en techo 
+k1=3.;	// conductividad termica W/(m  )en suelo
+k23=0.6329; //W/(m  )
+ka=0.02624; // W/(m  )
+
+k23=k23*0.01;  // W/(cm  )
+k1=k1*0.01;
+k4=k4*0.01;
+ka=ka*0.01;
+
+fespace Vh(malla,P1);
+
+Vh u,v,kk,uu; 
+
+real uterreno=18;
+
+real uext = 34;  // temperatura exterior
+
+real hc; //W/m2 coefte conveccion depende del viento
+
+real W1;  // viento m/s
+W1= 4;
+
+hc= 5.7+3.8*W1;  // coefte exterior en funcion del viento
+
+hc=hc*0.0001; // W/(cm2)
+
+
+kk = k4*(region==techo) 
+           + k23*(region==paredizda)
+           + k23*(region==pareddcha)
+           + k1*(region==suelo)
+		+ ka*(region==aire);
+
+	
+problem calor (u,v) =
+
+int2d(malla)(kk*dx(u)*dx(v)+kk*dy(u)*dy(v))
+
++ int1d(malla,3) (hc*u*v) - int1d(malla,3) (hc*uext*v)
+
++ int1d(malla,2) (hc*u*v) - int1d(malla,2) (hc*uext*v)
+
++ int1d(malla,4) (hc*u*v) - int1d(malla,4) (hc*uext*v) // CONVECCION SOBRE TECHO
+
++ on(1,u=uterreno);  
+ 
+
+	calor;
+
+	plot(u, value=1);
+
+
+x=300.0;
+y=100.;
+uu=u(x,y); // temperatura en el techo corresponde a y=320
+
+
+cout << " u = " <<uu<<endl; // plotea en pantalla
+

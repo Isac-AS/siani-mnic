@@ -1,0 +1,28 @@
+cout << "METODO DE EULER" <<endl;
+
+real A,B,ALPHA,H,T,W,Y,F;
+   int I,N;         // N es identificador global en freefem
+
+A=0;
+B=2;
+N=10;
+ALPHA=0.5;
+   
+      H = (B - A) / N;
+      T = A;
+      Y = ALPHA;
+   
+for (I=1; I<=N; I++) {
+         F= Y - T*T + 1.0;
+         Y = Y + H * F; 
+         T = A + I * H;
+       
+        cout << " T = " <<T<<endl; 
+	cout << " y = " <<Y<<endl; 
+
+ofstream dataunit ( "solucionnumerica.txt",append);
+dataunit << "  " << T
+         << "  " << Y << "\n";
+      }
+
+// SI NO SE BORRA FICHERO SALIDA Y SE EJECUTA DE NUEVO en fichero tabla de la solucion numerica sale repetido, hay que eliminar ultimas lineas 

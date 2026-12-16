@@ -1,0 +1,61 @@
+//Definimos el dominio de estudio, creamos la malla y la dibujamos
+//----------------------------------------------------------------
+border a(t=-1,1) {x=t;y=-1;label=1;};
+border b(t=-1,1) {x=1;y=t;label=1;};
+border c(t=1,-1) {x=t;y=1;label=1;};
+border d(t=1,-1) {x=-1;y=t;label=1;};
+
+real pi2=2*pi;
+border e(t=0,pi2) {x=0.25*cos(t); y=0.25*sin(t);label=2;};
+
+int n=10;
+mesh malla = buildmesh(a(n)+b(n)+c(n)+d(n)+e(-4*n));
+plot(malla, wait=1);
+
+//Definimos el problema que queremos resolver
+//-------------------------------------------
+fespace Vh(malla,P2);
+Vh u,v,kx,ky; // u es temperatura en grados Celsius
+
+//Conductividad térmica constante
+
+kx=2.;  // elegir el de un material y de acuerdo para aprox la temperatura de la aplicacion
+ky=2.;  // elegir el de un material
+
+//Coeficiente de convección y temperatura del fluido, p.e. aire, dentro de la circunferencia :
+real hc=80.; 
+real uf=50.; 
+
+problem calor(u,v) = int2d(malla) (kx*dx(u)*dx(v)+ky*dy(u)*dy(v))
++ int1d(malla,2) (hc*u*v) - int1d(malla,2) (hc*uf*v)
++ on(1,u=20);
+
+//Resolvemos el problema y dibujamos la solución 
+//----------------------------------------------
+
+for(real i=0;i<5;i+=1)    // nro de iteraciones CUIDADO CON SER MUY EXIGENTES, SE RECOMIENDA max 3, comprobarlo !
+{
+
+malla = adaptmesh(malla,u,v,err=0.0001,hmax=0.1,hmin=0.001,cutoff=1e-6,ratio=1.6,nbvx=40000,
+splitpbedge=2,power=1,abserror=true,nomeshgeneration=false,anisomax=1);
+
+// // err  es error max que calcula el freefem , que se produce en un triangulo de la malla , suele considerase 0.01 y 0.001  
+
+// hmax , hmin  es el tamaño max  y min de los triangulos de la malla , ejemplo hmax=0.1  hmin 0.01
+
+// nbvx = numero de vertices de la malla   , esto lo impone severamente
+
+// los demas parametros no variarlos, con los valores puesto siempre va bien
+
+// tenemos que calibar un poco en el sentido que no debo elegir un error muy pequeño y sin embargo tamaños grandes a los triangulos
+
+plot (malla, wait=1);
+
+
+calor;
+
+plot(u,value=1);
+
+}
+
+

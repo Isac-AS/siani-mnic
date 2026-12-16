@@ -1,0 +1,7 @@
+BEZIER CURVE ALGORITHM
+
+          A0          A1          A2          A3  on the first line
+          B0          B1          B2          B3  on the second line
+   1.000000    6.000000   -6.000000    0.000000
+  -1.000000    0.900000    3.300000   -2.200000
+

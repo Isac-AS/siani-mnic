@@ -1,0 +1,246 @@
+// ============================================================================
+// CONDUCCION NO LINEAL EVOLUTIVA CON RADIACION: VERSION FEM 3D
+// Basada en: "4 no lineal conduct radiacion evolutivo 2026.edp".
+// Conserva: elementos P2, Euler implicito, iteracion de Punto Fijo (Picard) y factorizacion
+// de la radiacion mediante B=(uold^2+uf^2)*(uold+uf).
+//
+// LECTURA PARA INGENIERIA:
+// Un bloque solido tiene un conducto circular que lo atraviesa. El contorno
+// lateral exterior se mantiene frio (20 C). La pared del conducto intercambia
+// radiacion con un entorno negro equivalente a 700 C. El solido parte de 20 C.
+// La radiacion calienta la pared del hueco y la conduccion difunde ese calor.
+// No se calcula flujo de aire, vapor, ni radiacion dentro del volumen solido.
+// El hueco NO contiene elementos: la radiacion entra como condicion superficial.
+//
+
+// Extender 2D a 3D exige elegir longitud y condiciones en las nuevas caras.
+// Se adopta longitud=2 m y extremos adiabaticos. Con datos uniformes en z, la
+// solucion exacta es independiente de z: asi se reproduce la hipotesis 2D.
+// Es un calculo 3D real con tetraedros y derivadas x,y,z; estas condiciones
+// no pretenden generar efectos tridimensionales que el adjunto no especifica.
+// ============================================================================
+
+load "msh3"
+load "iovtk"
+
+
+// 1. DATOS DEL ADJUNTO Y PARAMETROS DE USO -------------------------------------
+real semilado=1.;             // Seccion [-1,1] x [-1,1], unidades en m.
+real radioHueco=0.25;         // Radio del conducto circular, en m.
+real longitud=2.;            // NUEVO: longitud de extrusion, eje z.
+real a=1.;                   // rho*cp, capacidad calorifica volumetrica J/(m3 K).
+// Para una aplicacion fisica, introducir rho*cp del material: esto cambia mucho la escala temporal.
+real sigma=5.6704e-8;         // Stefan-Boltzmann, W/(m2 K4).
+real emisivity=0.8;           // Emisividad de la pared del hueco.
+real uf=700.+273.15;          // Temperatura radiativa impuesta, K.
+real u0=20.+273.15;           // Temperatura inicial y exterior, K.
+real tiempoFinal=1.;          // Segundos: igual que en el programa 2D.
+real dtNominal=0.01;          // Paso temporal solicitado, segundos.
+real dt=dtNominal;           // Ultimo paso se acorta si es necesario.
+
+int n=8;                     // Segmentos por lado del cuadrado. El 2D usa 40.
+int nz=2;                    // Capas de extrusion a lo largo de z.
+// Se arranca con malla moderada porque P2 en 3D necesita muchos mas nodos.
+
+
+bool mostrar=true;           // false para ejecutar sin ventanas.
+int guardarCada=10;          // Exportar un campo cada 10 pasos y siempre al final.
+int maxPicard=40;            // Limite de iteraciones  para detectar fallos de convergencia.
+real tolerancia=1.e-6;        // Criterio de incremento, explicado en seccion 6.
+real longitudNorma=1.;        // Longitud de referencia (m) para la norma H1.
+
+
+func real k(real temperaturaC) { return 0.37+0.0001764*temperaturaC; }
+
+// 2. SECCION 2D: SE CONSERVAN LOS BORDES Y SUS ETIQUETAS -----------------------
+
+// Etiqueta 2: pared del hueco donde se aplica radiacion.
+// Etiqueta 3: cuatro paredes exteriores mantenidas a 20 C.
+// Orientacion: el cuadrado es antihorario y el hueco horario (signo negativo)
+
+border e(t=0,2*pi){x=radioHueco*cos(t);y=radioHueco*sin(t);label=2;}
+border aa(t=1,-1){x=semilado*t;y=semilado;label=3;}
+border bb(t=1,-1){x=-semilado;y=semilado*t;label=3;}
+border cc(t=-1,1){x=semilado*t;y=-semilado;label=3;}
+border dd(t=-1,1){x=semilado;y=semilado*t;label=3;}
+mesh seccion=buildmesh(aa(n)+bb(n)+cc(n)+dd(n)+e(-2*n));
+seccion=change(seccion,fregion=1);
+
+// 3. EXTRUSION: DE TRIANGULOS A TETRAEDROS ------------------------------------
+// buildlayers crea capas y divide los prismas en tetraedros.
+// Las etiquetas 2 y 3 se trasladan a las superficies laterales.
+// Las dos nuevas caras reciben etiquetas 4 (z=0) y 5 (z=longitud).
+
+int[int] carasLaterales=[2,2,3,3];
+int[int] caraInferior=[1,4];
+int[int] caraSuperior=[1,5];
+
+mesh3 malla=buildlayers(seccion,nz,zbound=[0,longitud],
+    labelmid=carasLaterales,labeldown=caraInferior,labelup=caraSuperior);
+
+// 4. VARIABLES: SE MANTIENEN LOS NOMBRES DEL PROGRAMA 2D -----------------------
+// P2 significa polinomios de grado 2 dentro de cada tetraedro.
+// Las incognitas estan en sus vertices y en los puntos medios de las aristas.
+
+fespace Vh(malla,P2);
+Vh u,v,kk,uold,uoldt,uc,error,B;
+
+// u     : temperatura que se calcula, en K.
+// v     : funcion auxiliar que genera las ecuaciones FEM; no es otra temperatura.
+// uold  : temperatura de la iteracion de Picard anterior, en el mismo instante.
+// uoldt : temperatura del paso de tiempo anterior; NO cambia durante Picard.
+// kk    : conductividad evaluada con uold, en W/(m K).
+// B     : coeficiente de la factorizacion de la radiacion, K3.
+// uc    : temperatura en Celsius, unicamente para mostrar y exportar.
+// error : diferencia entre dos iteraciones consecutivas de Picard.
+u=u0; uold=u0; uoldt=u0; uc=u0-273.15;
+real volumen=int3d(malla)(1.);
+cout << "Tetraedros: " << malla.nt << "; grados de libertad P2: " << Vh.ndof << endl;
+cout << "Capacidad volumetrica a=" << a << " J/(m3 K) [dato academico]" << endl;
+
+// 5. ECUACION DE CALOR Y SISTEMA LINEAL DE CADA ITERACION ----------------------
+// En el solido: a*du/dt - div(k(u) grad(u))=0.
+// Flujo conductivo: q=-k grad(u), en W/m2.
+// En el hueco: q.n=emisivity*sigma*(u^4-uf^4).
+
+
+// No se resuelve radiosidad ni factores de vista entre paredes del conducto.
+// En las caras laterales exteriores: u=u0.
+// En z=0 y z=L: q.n=0 (extremos adiabaticos).
+//
+// Euler implicito: du/dt aproximadamente (u-uoldt)/dt.
+// Picard o metodo de Punto Fijo: se evalua k y B con la temperatura uold, se calcula u y se repite.
+// La identidad u^4-uf^4=(u-uf)*(u+uf)*(u^2+uf^2) da el B del adjunto.
+// Al converger uold=u y la condicion radiativa recupera su cuarta potencia.
+//
+// CAMBIOS RESPECTO A 2D:
+// integrales de volumen: int2d -> int3d;
+// integrales de frontera: int1d -> int2d;
+// conduccion: se agrega kk*dz(u)*dz(v)
+
+// No hay terminos en 4 y 5 porque el flujo nulo es una condicion natural FEM.
+// Cada llamada a 'calor' reconstruye el sistema con los kk, B y dt actuales.
+
+problem calor(u,v,solver=sparsesolver)=
+    int3d(malla)(a*u*v/dt)
+  - int3d(malla)(a*uoldt*v/dt)
+  + int3d(malla)(kk*(dx(u)*dx(v)+dy(u)*dy(v)+dz(u)*dz(v)))
+  + int2d(malla,2)(sigma*emisivity*B*u*v)
+  - int2d(malla,2)(sigma*emisivity*B*uf*v)
+  + on(3,u=u0);
+
+// 6. ARCHIVOS DE SALIDA E INICIO DE LA SERIE TEMPORAL --------------------------
+// Los nombres se escriben en la carpeta de trabajo de FreeFEM.
+// Abrir calor3D_serie.pvd en ParaView y pulsar Apply para recorrer los tiempos.
+// Para ver el interior: filtro Slice, normal (0,0,1), origen z=longitud/2.
+// VTK linealiza la salida P2 en los vertices; el calculo FEM sigue siendo P2.
+// El perfil CSV conserva evaluaciones del campo P2 original.
+int[int] ordenVTK=[1];
+ofstream serie("calor3D_serie.pvd");
+serie << "<?xml version=\"1.0\"?>" << endl;
+serie << "<VTKFile type=\"Collection\" version=\"0.1\" byte_order=\"LittleEndian\">" << endl;
+serie << "<Collection>" << endl;
+savevtk("calor3D_0.vtu",malla,uc,dataname="Temperatura_C",order=ordenVTK);
+serie << "<DataSet timestep=\"0\" group=\"\" part=\"0\" file=\"calor3D_0.vtu\"/>" << endl;
+ofstream historia("calor3D_historia.csv");
+historia.precision(12);
+historia << "tiempo_s;iteraciones_Picard;incremento_H1;Tmin_C;Tmax_C;Tmedia_C;potencia_radiativa_entrante_W" << endl;
+historia << "0;0;0;" << u0-273.15 << ";" << u0-273.15 << ";" << u0-273.15
+         << ";" << int2d(malla,2)(sigma*emisivity*(uf^4-u^4)) << endl;
+real tiempo=0.;
+int paso=0;
+
+// 7. DOS BUCLES: TIEMPO EN EL EXTERIOR Y PICARD EN EL INTERIOR -----------------
+// Se resuelven exactamente los instantes dt,2dt,...,tiempoFinal.
+// El original usa t=0;t<=T;t+=dt, que puede ejecutar un paso extra.
+
+while(tiempo<tiempoFinal-1.e-12) {
+    dt=min(dtNominal,tiempoFinal-tiempo);
+    real tiempoNuevo=tiempo+dt;
+    paso++;
+    // Se arranca Picard con el ultimo campo calculado, que suele estar cerca
+    // de la nueva solucion. El original vuelve a u0: aqui evitamos ese reinicio.
+    uold=uoldt;
+    real ErrorL2=1.;
+    real ErrorH1=1.;
+    real incremento=1.;
+    int iteracion=0;
+    bool converge=false;
+
+    while(iteracion<maxPicard) {
+        iteracion++;
+        kk=k(uold-273.15);    // uold esta en K; la ley k recibe Celsius.
+        B=(uold^2+uf*uf)*(uold+uf);
+        if(kk[].min<=0) {
+            cout << "ERROR: conductividad no positiva; revisar datos/iteraciones." << endl;
+            exit(1);
+        }
+        calor;
+        error=u-uold;
+        ErrorL2=int3d(malla)(error^2);
+        ErrorH1=int3d(malla)(dx(error)^2+dy(error)^2+dz(error)^2);
+        // Misma norma de incremento H1 del adjunto, ahora con derivada z.
+        // La longitud de referencia hace compatibles las dos integrales.
+        // Con longitudNorma=1 se obtiene el mismo criterio numerico del 2D.
+        incremento=sqrt(ErrorL2+longitudNorma^2*ErrorH1);
+        // Es un criterio sobre el CAMBIO ENTRE ITERACIONES. No es el error
+        // respecto a la solucion exacta ni una medida de precision de la malla.
+        uold=u;
+        if(incremento<tolerancia) {converge=true;break;}
+    }
+    if(!converge) {
+        cout << "ERROR: Metodo Punto Fijo no converge en t=" << tiempoNuevo
+             << " s; incremento=" << incremento << endl;
+        cout << "Reducir dtNominal o revisar datos. No se acepta este paso." << endl;
+        serie << "</Collection></VTKFile>" << endl;
+        exit(1);
+    }
+
+    // Solo se acepta y guarda el nuevo tiempo DESPUES de converger las iteraciones del metodo punto fijo.
+    uoldt=u;
+    tiempo=tiempoNuevo;
+
+    uc=u-273.15;
+    real media=int3d(malla)(uc)/volumen;
+    // Se evalua la cuarta potencia original, no el coeficiente evaluado para el valor de la iteracion anterior B.
+    
+    real Qradiacion=int2d(malla,2)(sigma*emisivity*(uf^4-u^4));
+    historia << tiempo << ";" << iteracion << ";" << incremento << ";"
+             << uc[].min << ";" << uc[].max << ";" << media << ";" << Qradiacion << endl;
+    // min y max corresponden a valores nodales P2; no a una busqueda exhaustiva
+    // de extremos interiores de todos los polinomios cuadraticos.
+    if(paso%guardarCada==0 || tiempo>=tiempoFinal-1.e-12) {
+        cout << "t=" << tiempo << " s; Picard=" << iteracion
+             << "; incremento=" << incremento << "; Tmax=" << uc[].max << " C" << endl;
+        string nombre="calor3D_"+paso+".vtu";
+        savevtk(nombre,malla,uc,dataname="Temperatura_C",order=ordenVTK);
+        serie << "<DataSet timestep=\"" << tiempo << "\" group=\"\" part=\"0\" file=\""
+              << nombre << "\"/>" << endl;
+        if(mostrar) plot(malla,uc,fill=true,value=true,wait=false,
+                         cmm="Temperatura [C], t="+tiempo+" s");
+    }
+}
+serie << "</Collection></VTKFile>" << endl;
+
+// 8. PERFIL FINAL Y CORTE PARA LEER EL RESULTADO ------------------------------
+// Linea desde la pared del hueco hasta x=1, con y=0, z=L/2.
+// Para ese rayo no se atraviesa el hueco.
+ofstream perfil("calor3D_perfil_final.csv");
+perfil.precision(12);
+perfil << "x_m;y_m;z_m;temperatura_C" << endl;
+for(int j=0;j<=200;j++) {
+    real xx=radioHueco+(semilado-radioHueco)*j/200.;
+    perfil << xx << ";0;" << longitud/2. << ";" << u(xx,0,longitud/2.)-273.15 << endl;
+}
+savemesh(malla,"calor3D_malla.mesh");
+if(mostrar) {
+    // Este corte visualiza la solucion 3D; no resuelve otra ecuacion en 2D.
+    fespace Vcorte(seccion,P2);
+    Vcorte corte=u(x,y,longitud/2.)-273.15;
+    plot(corte,fill=true,value=true,wait=true,cmm="Corte central: temperatura final [C]");
+}
+cout << "FIN: t=" << tiempo << " s, " << paso << " pasos aceptados." << endl;
+cout << "Salidas: calor3D_serie.pvd y VTU, historia CSV, perfil CSV y malla." << endl;
+
+
+

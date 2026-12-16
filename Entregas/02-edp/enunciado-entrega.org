@@ -1,0 +1,13 @@
+El estudiante debe elegir un problema por ejemplo en 2D , definiendo  condiciones de contorno realistas, bien definidas,en la resolución de un problema formulado en ecuaciones en derivadas parciales. El trabajo debe ser calcular velocidades resolviendo ecuaciones de Navier Stokes incompresible y calculando un campo escalar sea temperatura, concentracion de un contaminante,etc
+
+Entregará un pdf o word donde detalle la definición del problema, en su caso fuente de donde se inspiró o eligió la aplicación, y capturas de pantalla que muestren para distintos tiempos los resultados, el tiempo de simualcion debe ser lo amplio necesario para que no haya duda de la convergencia hacia la solucion estacionaria
+
+aportando el fichero .edp de la implementación en freefem realizada del problema completo
+
+Se citará alguna referencia bibliográfica o enlace relacionado en su caso. Si se usa IA decir con cierto detalle lo consultado
+
+Describirá  conclusiones sobre los resultados obtenidos
+
+ALTERNATIVAMENTE PUEDE ELEGIR UN TRABAJO INTERESANTE QUE PROPONGA Y SEA ACEPTADO VIA EMAIL POR GWINTER EN RELACION A CUALQUIER CONTENIDO DE LA ASIGNATURA,  EN CASO DE ELEGIR DISPOSITIVO CPU o TOBERA no es necesario aprobacion de eleccion
+
+FECHA ENTREGA : antes del  29 DE DICIEMBRE 2026 A LAS 23 H 55M

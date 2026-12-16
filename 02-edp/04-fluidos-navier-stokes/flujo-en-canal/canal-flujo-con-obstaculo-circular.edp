@@ -1,0 +1,79 @@
+// difusion transporte con implementacion derivada parcial, cond conctorno de conveccion a la salida
+
+//Definimos el dominio de estudio, creamos la malla y la dibujamos
+//----------------------------------------------------------------
+
+border d(t=6,0) {x=0;y=t;label=1;};		// Entrada
+// Label 2 reservado para los contornos en los que la velocidad es 0
+border a(t=0,10) {x=t;y=t/5;label=2;};		// Contorno inferior
+border c(t=10,0) {x=t;y=-t/5+6;label=2;};	// Contorno superior
+border b(t=2,4) {x=10;y=t;label=3;};		// Salida
+
+real pi2=2*pi;
+border e(t=0,pi2) {x=3+0.2*cos(t);y=3+0.2*sin(t);label=2;} // Label 2, velocidad 0, es un muro
+
+int n=50;
+mesh Th = buildmesh(a(n)+b(n)+c(n)+d(n)+e(-20));
+plot(Th, wait=1);
+
+
+fespace Vh(Th,P1); // EL METODO QUE USAMOS TIENE LA VENTAJA QUE PODEMOS UTILIZAR P1 TANTO PARA LA VELOCIDAD COMO LA PRESIÓN
+
+real nu = 0.000016; 
+
+// nu es la viscosidad cinematica del fluido, aquí la del aire a 30 ºC 
+
+
+Vh w,u = 0, v =0, p = 0, q=0;
+
+real area= int2d(Th)(1.);  // el metodo usa el area del dominio
+
+int iter=0;
+
+
+/* tiempo de simulacion debemos fijarlo sobre 5 s porque L=20m   Vmax es aproximadamente = 4.5 m/s     
+(la entrada es 4 m/s pero el vórtice acelera localmente)       
+*/
+
+real t, tmax=5;
+real dt=0.01; // entre 0.01   y 0.005
+
+for(t=0;t<tmax;t+=dt)
+{
+	iter=iter+1;
+
+Vh uold = u, vold = v, pold=p;
+Vh f=convect([u,v],-dt,uold), g=convect([u,v],-dt,vold); // para uso en calculo de algunas integrales
+
+
+solve pb4u(u,w,init=n,solver=LU)                                                     // CALCULA LA COMPONENTE u del vector velocidad
+=int2d(Th)(u*w/dt +nu*(dx(u)*dx(w)+dy(u)*dy(w)))
+-int2d(Th)((f/dt-dx(p))*w)
+
++ on(1,u = 4) + on(2,4,u = 0)+ 
+on(3,u=f);    // siempre en este metodo en el borde de salida que etiquetaremos siempre con label 3  
+
+
+solve pb4v(v,w,init=n,solver=LU)                                                    // CALCULA LA COMPONENTE v del vector velocidad
+= int2d(Th)(v*w/dt +nu*(dx(v)*dx(w)+dy(v)*dy(w)))
+-int2d(Th)((g/dt-dy(p))*w)
+
++on(1,2,4,v = 0)
++on(3,v=g);   // siempre en este metodo en el borde de salida que etiquetaremos siempre con label 3
+
+real meandiv = int2d(Th)(dx(u)+dy(v))/area;
+
+solve pb4p(q,w,init=n,solver=LU)= int2d(Th)(dx(q)*dx(w)+dy(q)*dy(w))                 // CALCULA la presion
+- int2d(Th)((dx(u)+ dy(v)-meandiv)*w/dt)+ on(3,q=0);
+
+real meanpq = int2d(Th)(pold - q)/area;
+
+p = pold-q-meanpq;  	// presion
+u = u + dx(q)*dt;   	// u componente en ejex del vector velocidad
+v = v + dy(q)*dt;  	// v componente en ejex del vector velocidad
+
+if ( !(iter % 20)) //cada multiplo de 20 imprime el plot de la linea siguiente
+  plot([u,v],cmm=" tiempo = " + t,value=1);
+
+}
+  

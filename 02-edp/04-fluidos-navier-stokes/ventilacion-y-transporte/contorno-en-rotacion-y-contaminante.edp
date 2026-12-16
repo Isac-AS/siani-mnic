@@ -1,0 +1,196 @@
+/*  APLICACION : 
+
+1º  CALCULA VELOCIDAD CON MODELO DE NAVIER-STOKES ALGORITMO DE CHORIN MODIFICADO, realizando una sola adaptacion de malla
+
+2º MODELA UN VERTIDO PUNTUAL INSTANTANEO
+
+3º MODELA CALCULANDO EN CADA PASO DE TIEMPO la dispersion del vertido sometido al campo de velocidades resultante del calculado anteriormente 
+
+*/
+
+ 
+int n=40, m=20, s=20;
+real R=1.,r=0.1;
+real TIME;
+real nv=20;
+
+real a1=0.,b1=0.;
+real a2=0.,b2=0.5;
+real a3=-0.5,b3=0.;
+real a4=0.,b4=-0.5;
+real a5=0.5,b5=0.;
+
+real ang1=45,ang2=135,ang3=225,ang4=315;
+ang1=ang1*pi/180;// angulo en radianes
+ang2=ang2*pi/180;
+ang3=ang3*pi/180;
+ang4=ang4*pi/180;
+
+real A=-2,B=2;
+
+real A1,B1;
+A1= R*cos(ang2);
+B1= R*cos(ang1);
+
+real E1,E2;
+E1= R*sin(ang1);
+E2= R*sin(ang4);
+
+border CE1(t=ang1,ang2)  { x=R*cos(t); y=R*sin(t);label=2; };
+border a(t=A1,A) {x=t;y=E1;label=2;}
+border b(t=E1,E2) {y=t;x=A;label=1;}
+border c(t=A,A1) {x=t;y=E2;label=2;}
+
+border CE2(t=ang3,ang4)  { x=R*cos(t); y=R*sin(t);label=2; };
+border d(t=B1,B) {x=t;y=E2;label=2;}
+border e(t=E2,E1) {y=t;x=B;label=3;}
+border f1(t=B,B1) {x=t;y=E1;label=2;}
+
+border CI1(t=0, 2*pi) { x=a1+r*cos(t); y=b1+r*sin(t);label=5; };
+border CI2(t=0, 2*pi) { x=a2+r*cos(t); y=b2+r*sin(t);label=4; };
+border CI3(t=0, 2*pi) { x=a3+r*cos(t); y=b3+r*sin(t);label=4; };
+border CI4(t=0, 2*pi) { x=a4+r*cos(t); y=b4+r*sin(t);label=4; };
+border CI5(t=0, 2*pi) { x=a5+r*cos(t); y=b5+r*sin(t);label=4; };
+
+mesh malla=buildmesh(CE1(n/2)+CE2(n/2)+CI1(-m)+ CI2(-m)+CI3(-m)+CI4(-m)+CI5(-m)+a(s)+b(4*s)+c(s)+d(s)+e(4*s)+f1(s));
+
+plot(malla,wait=1);
+
+fespace Vh(malla,P1);
+/* en el algoritmo que estamos usando casi siempre, el de Chorin modificado para resolver calcular velocidades de un fluido incompresible , se aproximan por polinomios de grado uno velocidades y tambien presiones cuestion que no va bien con otros algoritmos de resolucion de Navier Stokes que las velocidades se aproximan por P2 y presiones por P1 */
+
+real dt = 0.05, tf=4.;
+//tf tiempo final de la simulacion de calculo de velocidades
+
+real alpha=1/dt;
+
+fespace Vh2(malla,P2);
+
+Vh2 Coldt,C,vh; 
+// C es concentracion que se dispersa y se difunde 
+// vh es la funcion test de la formulacion variacional del MEF
+
+real aa=-1.25,bb=0.000001;
+
+/* A CONTINUACION MODELO DE LA FUENTE PUNTUAL (VERTIDO PUNTUAL DE UN CONTAMINANTE O ALGUNA VARIABLE QUE SE DISPERSA  */
+
+
+border C2a(t=0, 2*pi) { x=aa+0.00001*cos(t); y=bb+0.00001*sin(t);label=8; };
+mesh mallafp = buildmesh (C2a(30)); 
+
+fespace Vhfp(mallafp,P2);
+Vhfp fp;
+
+real AA=5e11;   // INTENSIDAD DEL VERTIDO
+fp=AA*exp(-10*((x-aa)^2+(y-bb)^2));
+
+real area1= int2d(mallafp)(1.);
+real I1;
+I1=int2d(mallafp)(fp);
+I1=I1/area1;
+cout << " promedio integral de fp = " << I1 << ";\n";
+// comprobamos que el valor promedio integral de fp (valor medio de fp donde esta definido)
+//en su mallado malladofp da el valor A
+
+Vh w,u = 0, v =0, p = 0, q=0; // esta linea debe estar aqui porque se nombra a continuacion la variable u
+
+// definicion modelo dispersion de contaminante
+
+problem convecdift0 (C,vh)=
+int2d (malla) (C*vh/dt+30*dx(C)*dx(vh)+30*dy(C)*dy(vh)+0.000639*C*vh)- int2d(malla) (alpha*convect([u,v],-dt,Coldt)*vh)
+-int2d(mallafp)((fp/area1)*vh)  // FUENTE PUNTUAL
+ + on (1,2,3,4,C=0.);
+
+// **************  FIN MODELO VERTIDO PUNTUAL  *************
+
+// ************* AHORA resolucion Navier Stokes *************
+
+
+real nu = 0.000016; // nu es la viscosidad cinematica del fluido
+
+real area= int2d(malla)(1.);
+
+for(int n=0;n<400;n++)
+
+{
+Vh uold = u, vold = v, pold=p;
+Vh f=convect([u,v],-dt,uold), g=convect([u,v],-dt,vold);
+
+solve pb4u(u,w,init=n,solver=LU)
+=int2d(malla)(u*w/dt +nu*(dx(u)*dx(w)+dy(u)*dy(w)))
+-int2d(malla)((f/dt-dx(p))*w)
++ on(1,u = 2.*(y-E2)*(E1-y)) + on(2,4,u = 0)+ on(3,u=f)+
+
+on(5,u=-nv*y); // CONTORNO LABEL 5 ESTA EN ROTACION
+
+//en la entrada del fluido o contornos de label=1 , se ha definido un perfil parabolico de velocidades
+// contornos de salida corresponde a label=3
+
+solve pb4v(v,w,init=n,solver=LU)
+= int2d(malla)(v*w/dt +nu*(dx(v)*dx(w)+dy(v)*dy(w)))
+-int2d(malla)((g/dt-dy(p))*w)
++on(1,2,3,4,v = 0)+
+on(5,v=nv*x);  // CONTORNO LABEL 5 ESTA EN ROTACION
+
+//en los contornos solidos las velocidades son nulas
+
+real meandiv = int2d(malla)(dx(u)+dy(v))/area;
+
+solve pb4p(q,w,init=n,solver=LU)= int2d(malla)(dx(q)*dx(w)+dy(q)*dy(w))
+- int2d(malla)((dx(u)+ dy(v)-meandiv)*w/dt)+ on(3,q=0);
+real meanpq = int2d(malla) (pold - q)/area;
+
+// ************   una adaptacion de  malla *************
+
+if(n==100){
+ malla = adaptmesh(malla,u,v,q);  // en la iteracion 100 hace un remallado o mallado mas fino, mas triangulos donde 
+                                  //  una estimacion del error indica mayor error en velocidades y presion
+ plot(malla,wait=1);
+}
+
+// ************   fin de la adaptacion de  malla *************
+
+p = pold-q-meanpq;
+u = u + dx(q)*dt;
+v = v + dy(q)*dt;
+
+if ( !(n % 40)) 
+plot(coef=0.5,[u,v],value=1);
+
+TIME+=dt;
+cout << " dt = " << dt << " TIME = "<<TIME<<endl;
+
+}
+
+// ********** fin resolucion Navier Sokes *************
+
+
+plot([u,v], coef=0.5, value=1, ps="velocidad.ps");
+
+real KD=0.001;//problema con muy baja difusion, altamente convectivo por tanto
+TIME=0.;
+
+convecdift0;  // AQUI resuelve el modelo de vertido puntual
+// no está dentro de ningun bucle de tiempo
+
+Coldt=C;
+
+/*   ************ en adelante resuelve dispersion del contaminante sometido al campo de velocidades ya considerado estacionario calculado anteriormente ******************   */
+
+for(int n=0;n<500;n++)
+{
+solve concentracion (C,vh) = 
+int2d(malla) (C*vh/dt+dx(C)*dx(vh)*KD+dy(C)*dy(vh)*KD)
+- int2d(malla) (alpha*convect([u,v],-dt,Coldt)*vh)
+ + on (1,C=0)
+ + on (4,C=0);
+
+Coldt=C;
+
+if ( !(n % 8)) //cada multiplo de 8 imprime el plot de la linea siguiente
+plot(C,nbiso=30,value=1);
+
+TIME+=dt;
+cout << " dt = " << dt << " TIME = "<<TIME<<endl;
+}
+plot(C, value=1, ps="contaminante.eps");

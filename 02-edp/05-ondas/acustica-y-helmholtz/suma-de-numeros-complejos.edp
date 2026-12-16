@@ -1,0 +1,6 @@
+
+
+complex A=2+3i;
+complex B=1-2i;
+complex C=A+B;
+cout << "La suma es " << C << ";\n";
