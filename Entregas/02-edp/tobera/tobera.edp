@@ -1,0 +1,285 @@
+// Entrega de EDP: flujo, temperatura y contaminante en la tobera.
+// Ejecutar desde un directorio de resultados. Opciones: -nx 96 -ny 48
+// -cfl 0.9 -solo-flujo 0 -figuras 0 -nu 0.03. Ver memoria-tobera.org.
+include "getARGV.idp"
+verbosity=0;
+
+int nx=getARGV("-nx",96), ny=getARGV("-ny",48);
+bool soloFlujo=getARGV("-solo-flujo",0)!=0;
+bool figuras=getARGV("-figuras",0)!=0;
+real cfl=getARGV("-cfl",0.9), nu=getARGV("-nu",0.03);
+real nuMol=1.6e-5;
+assert(nx>=8 && ny>=4 && nx%2==0 && ny%2==0);
+assert(cfl>0 && cfl<=0.9 && nu>=nuMol && nu<=0.08);
+
+// Etiquetas de square: 1 y 3 paredes, 2 salida, 4 entrada.
+func real H(real xx){return 0.375+0.125*cos(pi*xx);}
+mesh Th=square(nx,ny,[2*x,(2*y-1)*H(2*x)],flags=3);
+func perfil=3.*(1.-(y/0.5)^2);
+real area=int2d(Th)(1.);
+
+// Flujo estacionario. Taylor-Hood y Newton con continuación descendente en nu.
+// Conserva las condiciones de entrada y pared de los ejemplos de canal.
+// En la salida queda la condición natural nu*dU/dn - p*n = 0.
+fespace Vh(Th,P2);
+fespace Qh(Th,P1);
+Vh u=0,v=0,w,z,uo,vo;
+Qh p=0,q;
+macro Adv(a,b,f) (a*dx(f)+b*dy(f)) //
+macro Grad(f,g) (dx(f)*dx(g)+dy(f)*dy(g)) //
+
+// En una malla con ángulos obtusos puede haber acoplamientos difusivos positivos.
+// Anularlos por pares sin cambiar la suma de las filas (difusión de grafo).
+func int limitarDifusion(matrix &K){
+    real[int] unos(K.m), sumaAntes(K.n), cambioSuma(K.n);
+    unos=1.;
+    sumaAntes=K*unos;
+    int[int] I,J;
+    real[int] valores;
+    [I,J,valores]=K;
+    for(int e=0;e<valores.n;++e){
+        int i=I[e], j=J[e];
+        if(i<j && valores[e]>0.){
+            real d=valores[e];
+            K(i,j)-=d; K(j,i)-=d;
+            K(i,i)+=d; K(j,j)+=d;
+        }
+    }
+    cambioSuma=K*unos;
+    cambioSuma-=sumaAntes;
+    assert(cambioSuma.linfty<1.e-10);
+    return 0;
+}
+real visc=0.08, cambio=1.;
+{
+    solve stokes([u,v,p],[w,z,q],solver=UMFPACK)=
+        int2d(Th)(visc*(Grad(u,w)+Grad(v,z))
+                  -p*(dx(w)+dy(z))-q*(dx(u)+dy(v)))
+        + on(4,u=perfil,v=0.) + on(1,3,u=0.,v=0.);
+}
+{
+    problem newton([u,v,p],[w,z,q],solver=UMFPACK)=
+        int2d(Th,qforder=6)(visc*(Grad(u,w)+Grad(v,z))
+            +(Adv(uo,vo,u)+Adv(u,v,uo))*w
+            +(Adv(uo,vo,v)+Adv(u,v,vo))*z
+            -p*(dx(w)+dy(z))-q*(dx(u)+dy(v)))
+        - int2d(Th,qforder=6)(Adv(uo,vo,uo)*w+Adv(uo,vo,vo)*z)
+        + on(4,u=perfil,v=0.) + on(1,3,u=0.,v=0.);
+    while(true){
+        cambio=1.;
+        for(int iter=0;iter<20 && cambio>1.e-9;++iter){
+            uo=u; vo=v;
+            newton;
+            uo[]-=u[]; vo[]-=v[];
+            cambio=max(uo[].linfty,vo[].linfty);
+        }
+        cout<<"Newton: nu="<<visc<<" cambio nodal U="<<cambio<<endl;
+        assert(cambio<=1.e-9);
+        if(visc<=nu) break;
+        visc=max(nu,visc/2.);
+    }
+}
+
+real qIn=-int1d(Th,4)(u*N.x+v*N.y), qOut=int1d(Th,2)(u*N.x+v*N.y);
+real retorno=int1d(Th,2)(max(0.,-u));
+real divRms=sqrt(int2d(Th)((dx(u)+dy(v))^2)/area);
+assert(abs(qIn-2.)<1.e-9 && abs(qOut-qIn)<1.e-8);
+// Al transportar, la salida se trata como saliente (sin dato de inflow en ella).
+if(!soloFlujo && retorno>=1.e-8)
+    cout<<"Retorno en salida: "<<retorno<<" m2/s; el transporte requiere salida sin entrada."<<endl;
+assert(soloFlujo || retorno<1.e-8);
+{
+    ofstream flujo("flujo.tsv");
+    flujo.precision(12);
+    flujo<<"nx\tny\tvertices\tnu_m2_s\tq_entrada_m2_s\tq_salida_m2_s\tq_retorno_m2_s\tdiv_rms_1_s\tcambio_newton_m_s"<<endl;
+    flujo<<nx<<"\t"<<ny<<"\t"<<Th.nv<<"\t"<<nu<<"\t"<<qIn<<"\t"<<qOut<<"\t"<<retorno<<"\t"<<divRms<<"\t"<<cambio<<endl;
+    ofstream perfiles("perfiles.tsv");
+    perfiles.precision(12);
+    perfiles<<"# x_m\ty_m\tu_m_s\tv_m_s"<<endl;
+    for(int s=0;s<=4;++s){
+        real xx=s/2.;
+        for(int j=-40;j<=40;++j){
+            real yy=H(xx)*j/40.;
+            perfiles<<xx<<"\t"<<yy<<"\t"<<u(xx,yy)<<"\t"<<v(xx,yy)<<endl;
+        }
+        perfiles<<endl;
+    }
+}
+if(figuras){
+    Vh modulo=sqrt(u*u+v*v);
+    real techo=ceil(2.*modulo[].max)/2.+0.5;
+    real[int] isoU=0.:0.5:techo;
+    plot(modulo,fill=true,value=true,viso=isoU,ps="velocidad.eps",wait=false,
+         cmm="Flujo estacionario: modulo de la velocidad (m/s)");
+}
+if(soloFlujo) exit(0);
+
+// Transporte por características como en clase. Se resuelve en P1, con masa
+// concentrada, difusión y reacción implícitas. Ambas escalas usan el mismo U.
+real rho=1.1769, cp=1007.3, k=0.02624, hc=10.;
+real Tin=15., Text=25., Tini=20.;
+real alfa=k/(rho*cp)+(nu-nuMol)/0.85;
+real DC=1.e-5+(nu-nuMol)/0.85;
+real A=1.e8, r=0.001;
+func semilla=exp(-1000.*((x-1.)^2+(y-0.125)^2));
+
+for(int caso=0;caso<2;++caso){
+    bool calor=caso==0;
+    string nombre=calor ? "temperatura" : "contaminante";
+    real dif=calor ? alfa : DC;
+    real reaccion=calor ? 0. : r;
+    real robin=calor ? hc/(rho*cp) : 0.;
+    real horizonte=calor ? 12. : 120.;
+    int maxVertices=20000;
+    int[int] paredesFijas=[1,2,3,4];
+    mesh Ts=Th;
+    fespace Sh(Ts,P1);
+    fespace P0h(Ts,P0);
+    Sh f=0, g, viejo, pie, ua, va, rapidez, mascara, referencia;
+    if(calor){
+        f=(x<1.e-10 ? 0. : Tini-Tin);
+    }else{
+        // Insertar resolución alrededor del foco antes de muestrear la gaussiana.
+        f=semilla;
+        for(int j=0;j<2;++j){
+            Ts=adaptmesh(Ts,f,err=0.007,hmin=0.004,hmax=0.04,ratio=1.5,
+                         nbvx=maxVertices,iso=true,requirededges=paredesFijas);
+            f=semilla;
+        }
+    }
+
+    real t=0., dt, velocidadMalla, proximaMalla=0.15, ultimoDt=0., ultimoCfl=0.;
+    real escala=calor ? 1. : A;
+    real base=calor ? Tin : 0.;
+    real pasoSalida=calor ? 0.1 : 0.05, proximaSalida=0.;
+    real[int] tiempos=[0.,0.25,0.75,2.], niveles=15.:0.25:20.5;
+    if(!calor){
+        tiempos=[0.,0.10,0.25,0.5,1.,2.];
+        niveles=-9.:0.5:0.;
+    }
+    int foto=0, verticesMax=0;
+    bool nuevaMalla=true, fin=false;
+    real errorTemperatura=0.;
+    real picoAnterior=A;
+    real[int] anteriorUmbral=[-1.,-1.,-1.], primerUmbral=[-1.,-1.,-1.];
+    real[int] umbrales=[10.,1.,0.1];
+    ofstream serie(nombre+".tsv");
+    serie.precision(12);
+    serie<<"t_s\tdt_s\tCourant\tvertices\tmin\tmax\tmedia\tmedia_salida\tcambio_desde_10_s"<<endl;
+    varf operador(f,g)=int2d(Ts,qft=qf1pTlump)((1./dt+reaccion)*f*g)
+        + int1d(Ts,2,qfe=qf1pElump)(robin*f*g)
+        + on(4,f=0.);
+    varf difusion(f,g)=int2d(Ts)(dif*Grad(f,g));
+    varf masa(f,g)=int2d(Ts,qft=qf1pTlump)(f*g/dt);
+    varf exterior(f,g)=int1d(Ts,2,qfe=qf1pElump)(robin*(Text-Tin)*g);
+    matrix B,M;
+    real[int] rhsExterior, rhs;
+
+    while(true){
+        if(nuevaMalla){
+            assert(calor || Ts.nv<=maxVertices);
+            verticesMax=max(verticesMax,Ts.nv);
+            ua=u; va=v; rapidez=sqrt(ua*ua+va*va);
+            P0h diam=hTriangle;
+            velocidadMalla=0.;
+            for(int k=0;k<Ts.nt;++k){
+                real vmax=0.;
+                for(int j=0;j<3;++j) vmax=max(vmax,rapidez[][Sh(k,j)]);
+                velocidadMalla=max(velocidadMalla,vmax/diam[][k]);
+            }
+            // Paso constante en cada malla. Ajustar el térmico para llegar a 12 s.
+            dt=cfl/velocidadMalla;
+            if(calor) dt=horizonte/ceil(horizonte/dt);
+            assert(dt*velocidadMalla<=cfl+1.e-12);
+            matrix K=difusion(Sh,Sh,sym=false);
+            if(!calor) limitarDifusion(K);
+            matrix L=operador(Sh,Sh);
+            B=K+L;
+            set(B,solver=UMFPACK);
+            M=masa(Sh,Sh);
+            mascara=(x>1.e-10 ? 1. : 0.);
+            rhsExterior.resize(Sh.ndof);
+            rhs.resize(Sh.ndof);
+            rhsExterior=exterior(0,Sh);
+            nuevaMalla=false;
+        }
+        real pico=escala*f[].max;
+        assert(f[].min>=-1.e-11);
+        if(calor) assert(f[].max<=Text-Tin+1.e-9);
+        if(calor && t>=10.-1.e-10 && t-dt<10.-1.e-10) referencia=f;
+        if(calor && t>=10.-1.e-10){
+            pie[]=f[]-referencia[];
+            errorTemperatura=pie[].linfty;
+        }
+        if(!calor){
+            assert(pico<=picoAnterior*(1.+1.e-9)+1.e-7);
+            picoAnterior=pico;
+            for(int j=0;j<umbrales.n;++j)
+                if(primerUmbral[j]<0.){
+                    if(pico<=umbrales[j]) primerUmbral[j]=t;
+                    else anteriorUmbral[j]=t;
+                }
+        }
+        fin=calor ? t>=horizonte-1.e-10 : primerUmbral[2]>=0.;
+        bool guardar=fin;
+        if(foto<tiempos.n) guardar=guardar || t>=tiempos[foto]-1.e-10;
+        if(t>=proximaSalida-1.e-10 || guardar){
+            serie<<t<<"\t"<<ultimoDt<<"\t"<<ultimoCfl
+                 <<"\t"<<Ts.nv<<"\t"<<base+escala*f[].min<<"\t"<<base+pico
+                 <<"\t"<<base+escala*int2d(Ts)(f)/area
+                 <<"\t"<<base+escala*int1d(Ts,2)(f)<<"\t"<<errorTemperatura<<endl;
+            if(t>=proximaSalida-1.e-10) proximaSalida+=pasoSalida;
+        }
+        if(guardar && figuras){
+            string etiqueta=nombre+"-"+(fin ? "final" : (""+foto));
+            Sh campo;
+            if(calor) campo=Tin+f;
+            else campo=log10(max(f,1.e-9));
+            string titulo=calor ? "Temperatura (C)" : "Contaminante: log10(C/1e8)";
+            plot(campo,fill=true,value=true,viso=niveles,wait=false,
+                 cmm=titulo+", t = "+t+" s",ps=etiqueta+".eps");
+            if(!calor && foto==0)
+                plot(Ts,wait=false,cmm="Malla adaptada al vertido inicial",ps="malla-vertido.eps");
+        }
+        if(guardar) ++foto;
+        if(fin) break;
+        assert(t<horizonte);
+
+        // Entrada siempre con f=0 (T=Tin o aire limpio). La máscara hace cero el
+        // segundo miembro en los nodos de Dirichlet para la matriz con TGV.
+        viejo=f;
+        pie=convect([ua,va],-dt,viejo);
+        rhs=M*pie[];
+        rhs+=rhsExterior;
+        rhs=rhs.*mascara[];
+        f[]=B^-1*rhs;
+        ultimoDt=dt;
+        ultimoCfl=dt*velocidadMalla;
+        t+=dt;
+
+        // Adaptar al frente sin imponerle una escala absoluta a la métrica.
+        // P1 a P1 por interpolación nodal; no es una transferencia conservativa.
+        if(!calor && t>=proximaMalla){
+            proximaMalla=t+0.15;
+            Sh sensor=f/max(1.e-12,f[].max);
+            Ts=adaptmesh(Ts,sensor,err=0.012,hmin=0.004,hmax=0.04,ratio=1.5,
+                         nbvx=maxVertices,iso=true,requirededges=paredesFijas);
+            f=f;
+            f=f*(x>1.e-10);
+            nuevaMalla=true;
+        }
+    }
+    if(calor){
+        cout<<"Temperatura: t="<<t<<" cambio desde 10 s="<<errorTemperatura<<" K"<<endl;
+        assert(errorTemperatura<0.01);
+    }else{
+        cout<<"Contaminante: maximo de vertices="<<verticesMax<<endl;
+        ofstream cruce("umbrales.tsv");
+        cruce.precision(12);
+        cruce<<"umbral_C\tt_anterior_s\tt_primero_bajo_umbral_s"<<endl;
+        for(int j=0;j<umbrales.n;++j){
+            cruce<<umbrales[j]<<"\t"<<anteriorUmbral[j]<<"\t"<<primerUmbral[j]<<endl;
+            cout<<"Contaminante: umbral="<<umbrales[j]<<" en t="<<primerUmbral[j]<<" s"<<endl;
+        }
+    }
+}
