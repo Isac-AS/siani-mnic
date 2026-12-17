@@ -1,0 +1,200 @@
+% Created 2026-12-17 Thu 19:20
+% Intended LaTeX compiler: lualatex
+\documentclass[a4paper,11pt]{article}
+
+\usepackage{amsmath}
+\usepackage{fontspec}
+\usepackage{graphicx}
+\usepackage{longtable}
+\usepackage{wrapfig}
+\usepackage{rotating}
+\usepackage[normalem]{ulem}
+\usepackage{capt-of}
+\usepackage{hyperref}
+\usepackage[margin=25mm]{geometry}
+\usepackage{microtype}
+\setlength{\emergencystretch}{2em}
+\usepackage{float}
+\usepackage{babel}
+\babelprovide[import,main]{spanish}
+\author{}
+\author{Isac Añor Santana}
+\date{}
+\title{Flujo, temperatura y transporte de un vertido en una tobera\\\medskip
+\large SIANI-MNIC}
+\hypersetup{
+ pdfauthor={Isac Añor Santana},
+ pdftitle={Flujo, temperatura y transporte de un vertido en una tobera},
+ pdfkeywords={},
+ pdfsubject={},
+ pdfcreator={},
+ pdflang={Spanish}}
+\begin{document}
+
+\maketitle
+\section{Problema y geometría}
+\label{sec:org74a7887}
+
+Los \href{enunciado-tobera.docx}{tres apartados del enunciado} comparten una tobera plana: se calcula el flujo incompresible y se usa ese campo para seguir, por separado, la temperatura y la concentración de un contaminante. Ambas son escalares pasivos: ni la temperatura ni la concentración modifican el flujo. El \href{../enunciado-entrega.org}{enunciado general} pide mostrar la evolución temporal y comprobar el régimen estacionario.
+
+La longitud es de \emph{2 m} y las paredes son \(y=\pm H(x)\), con
+\(H(x)=0.375+0.125\cos(\pi x)\), para \(0\le x\le2\). Se interpreta el valor de \emph{0,5 m} del enunciado como \emph{semialtura} máxima, en concordancia con la fórmula y el dibujo: la altura total es \emph{1 m} en las bocas y \emph{0,5 m} en la garganta (\(x=1\)). Los caudales y potencias se expresan por unidad de profundidad.
+\subsection{Flujo}
+\label{sec:org714e90e}
+
+Con \(\mathbf U=(u,v)\) y presión cinemática \(p=P/\rho\), el problema estacionario es
+\[
+(\mathbf U\cdot\nabla)\mathbf U-\nu\Delta\mathbf U+\nabla p=0,
+\qquad \nabla\cdot\mathbf U=0.
+\]
+En la entrada se prescribe \(u=3[1-(y/0.5)^2]\,\mathrm{m/s}\), \(v=0\); en las paredes se impone no deslizamiento. En la salida, con la forma viscosa basada en \(\nabla\mathbf U\), se impone la condición natural \(\nu\,\partial_n\mathbf U-p\,\mathbf n=0\). El perfil de entrada da exactamente \(Q=2\,\mathrm{m^2/s}\). Como la garganta tiene la mitad de altura, la velocidad axial \emph{media} allí debe ser el doble de la media en la entrada.
+
+Se usa un modelo docente de mezcla con viscosidad efectiva constante \(\nu=0.030\,\mathrm{m^2/s}\). Con \(U_{\mathrm{media}}=2\,\mathrm{m/s}\) y altura de entrada de \(1\,\mathrm{m}\), el Reynolds efectivo es aproximadamente 67. Con solo la viscosidad molecular del aire, \(\nu_m=1.6\,10^{-5}\,\mathrm{m^2/s}\), sería del orden de \(10^5\). En ensayos con viscosidad efectiva menor se detectó retorno en la boca, incompatible con la hipótesis de salida puramente saliente usada en el transporte. La viscosidad adoptada permite estudiar con una malla moderada un flujo medio 2D sin retorno en la boca. No es una calibración de un flujo turbulento real.
+\subsection{Temperatura}
+\label{sec:org4fc0229}
+
+Se resuelve \(\partial_tT+\mathbf U\cdot\nabla T=\alpha\Delta T\). La entrada se mantiene a \emph{15 °C} y se supone que el aire inicialmente en la tobera está a \emph{20 °C}, dato que no fija el enunciado. Las paredes son adiabáticas. La salida permite transporte advectivo con el aire que sale y, además, intercambio difusivo con el exterior a \emph{25 °C}:
+\[
+-k_{\mathrm{ef}}\,\partial_nT=h_c(T-25),\qquad
+h_c=10\,\mathrm{W/(m^2\,K)},\qquad k_{\mathrm{ef}}=\rho c_p\alpha.
+\]
+El signo hace entrar calor si \(T<25\ ^\circ\mathrm{C}\); no se fija \(T=25\ ^\circ\mathrm{C}\) en la boca. Se toman \(\rho=1.1769\,\mathrm{kg/m^3}\), \(c_p=1007.3\,\mathrm{J/(kg\,K)}\) y \(k=0.02624\,\mathrm{W/(m\,K)}\). En consonancia con la mezcla efectiva del flujo, \(\alpha=k/(\rho c_p)+(\nu-\nu_m)/0.85\).
+\subsection{Contaminante}
+\label{sec:org4f0859a}
+
+Se resuelve \(\partial_t C+\mathbf U\cdot\nabla C=D\Delta C-rC\), con \(r=0.001\,\mathrm{s^{-1}}\). El vertido inicial es \(C=A\exp[-1000((x-1)^2+(y-0.125)^2)]\), con \(A=10^8\) en las unidades de concentración del enunciado. La entrada es de aire limpio; por las paredes no hay flujo difusivo y por la salida el contaminante se evacua con el aire, sin aporte difusivo. El enunciado no especifica \(D\): se adopta \(D=10^{-5}+(\nu-\nu_m)/0.85\), en \(\mathrm{m^2/s}\), con una difusividad molecular ilustrativa y el mismo modelo de mezcla. El tiempo de limpieza depende de esta elección.
+
+La gaussiana no es exactamente nula y el factor exponencial de la reacción tampoco se anula en tiempo finito. Con difusión y un vertido inicial positivo, el problema continuo tampoco tiene un instante de cero exacto en todo el interior. Se adopta como criterio operativo \(\max C\le1\), es decir, \(10^{-8}\) del pico inicial nominal. Se comparan también los umbrales 10 y 0,1. No se asigna significado sanitario a ninguno de ellos.
+\section{Discretización en FreeFem++}
+\label{sec:orgceaa1d5}
+
+Para el flujo, \texttt{square} construye una malla triangular a partir de una retícula rectangular transformada mediante \((\xi,\eta)\mapsto(2\xi,(2\eta-1)H(2\xi))\). Se emplea Taylor-Hood (velocidad P2, presión P1), con un problema mixto de Stokes inicial y Newton para el término no lineal. Se reduce la viscosidad de 0,08 a 0,03 en varios problemas estacionarios; esta continuación no representa tiempo físico. El criterio algebraico es un cambio nodal máximo de velocidad menor que \(10^{-9}\,\mathrm{m/s}\). La precisión de los valores publicados se estudia aparte, refinando la malla.
+
+En los dos transitorios se interpola la velocidad a P1 y se aproxima la derivada material con \texttt{convect}, como en el ejemplo de ventilación. Si \(w\) es \(T-15\) o \(C/A\), se calcula \(w^*=w^n\circ X_{-\Delta t}\), donde \(X_{-\Delta t}\) retrocede por el campo de velocidad. En cada paso se resuelve en P1
+
+\begin{align*}
+\left(\frac{w^{n+1}}{\Delta t}+r_w w^{n+1},\phi\right)_L
+&+d_w(\nabla w^{n+1},\nabla\phi)
++b_w\langle w^{n+1},\phi\rangle_{\Gamma_s,L}\\
+&=\left(\frac{w^*}{\Delta t},\phi\right)_L
++b_w\langle 10,\phi\rangle_{\Gamma_s,L}.
+\end{align*}
+El subíndice \(L\) indica cuadratura nodal y \(\Gamma_s\) es la salida. Se usan \((d_w,r_w,b_w)=(\alpha,0,h_c/(\rho c_p))\) para temperatura y \((D,r,0)\) para el contaminante. Las dos incógnitas transformadas valen cero en la entrada. Para cada malla se toma \(\Delta t\le0.9/\max_K(\max_{i\in K}|\mathbf U_i|/h_K)\), con \(h_K\) el diámetro del triángulo. El máximo nodal acota la rapidez de la velocidad P1 en el triángulo. Para la temperatura se redondea el paso a la baja para terminar en 12 s.
+
+Para el vertido se adapta la malla dos veces sobre la gaussiana y, después, aproximadamente cada 0,15 s con la concentración normalizada por su máximo. Se fijan las aristas exteriores, se interpola el campo P1 en la nueva malla y se recalcula el paso de Courant. El límite es de 20 000 vértices. Este transporte semilagrangiano con interpolación no da un balance discreto exacto de masa. En P1 el máximo se obtiene en los vértices: el criterio de limpieza controla toda la malla, no solo el punto del vertido.
+
+En la malla adaptada se anulan por pares los acoplamientos difusivos positivos fuera de la diagonal y se compensa la diagonal para conservar la suma de cada fila. Esta difusión de grafo evita concentraciones negativas en elementos obtusos. Se comprueba también que el máximo de concentración no aumenta de un paso al siguiente.
+\section{Resultados y comprobaciones}
+\label{sec:org6900038}
+
+\subsection{Velocidad}
+\label{sec:org64e6c07}
+
+El caudal integrado es de \(2\,\mathrm{m^2/s}\) en ambas bocas. El programa comprueba que la diferencia es menor que \(10^{-8}\,\mathrm{m^2/s}\) y que la salida no presenta retorno para el cálculo de los escalares. El flujo acelera en la contracción; la velocidad sobre el eje alcanza 5,21 m/s en la garganta y disminuye tras ella. La velocidad sobre el eje a la salida no vuelve al valor de entrada: se recupera el área de paso, no el perfil impuesto en la entrada.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{figuras/velocidad.png}
+\caption{Velocidad estacionaria (módulo en m/s). Gráfico de FreeFem++.}
+\end{figure}
+
+\begin{center}
+\begin{tabular}{lll}
+\(x\) (m) & \(u(x,0)\) (m/s) & \(v(x,0)\) (m/s)\\
+\hline
+0,00 & 3,00 & 0,00\\
+0,50 & 3,61 & 0,00\\
+1,00 & 5,21 & 0,00\\
+1,50 & 4,96 & 0,00\\
+2,00 & 4,31 & 0,00\\
+\end{tabular}
+\end{center}
+
+Se compararon ambas componentes en 405 puntos de cinco secciones (81 por sección). Los cambios máximos de \(u\) entre las mallas \(64\times32\) y \(96\times48\), y entre \(96\times48\) y \(128\times64\), fueron 0,00234 y 0,00092 m/s. Para \(v\) fueron 0,00047 y 0,00015 m/s. La divergencia RMS bajó de 0,0415 a 0,0221 y 0,0142 \(\mathrm{s^{-1}}\). Así se apoya la presentación a dos decimales en los perfiles comprobados para este modelo, aunque no hay una cota global del error ni divergencia puntual nula.
+\subsection{Temperatura}
+\label{sec:org9b1da5b}
+
+La entrada fría desplaza al aire inicial. Al principio se observa un leve calentamiento en la boca de salida debido al contacto con el exterior. Más tarde, casi todo el interior queda cerca de 15 °C y el calentamiento residual se concentra junto a la salida. A los 12 s, el máximo es 15,320 °C, la media de área 15,008 °C y la media geométrica de la salida 15,128 °C. El aporte de Robin correspondiente es \(h_c\int_{\Gamma_s}(25-T)\,\mathrm{d}s\), aproximadamente 98,7 W por metro de profundidad.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\linewidth]{figuras/temperatura.png}
+\caption{Temperatura a aproximadamente 0,25, 0,75, 2 y 12 s, en orden de lectura. Gráficos de FreeFem++ con la misma escala.}
+\end{figure}
+
+Para comprobar el régimen estacionario se guardó el primer campo a partir de 10 s y se midió el máximo de la diferencia respecto a ese campo durante los dos últimos segundos. A 12 s la diferencia fue \(4.6\,10^{-8}\,\mathrm{K}\), por debajo del criterio de 0,01 K. Reducir el Courant objetivo a 0,45 cambió el máximo final en menos de \(10^{-6}\,\mathrm{K}\). El máximo final bajó 0,006 K al pasar de \(64\times32\) a \(96\times48\), y 0,003 K al pasar a \(128\times64\): la estabilidad temporal y la sensibilidad espacial son comprobaciones distintas.
+\subsection{Contaminante}
+\label{sec:org1aeb04d}
+
+El pulso se desplaza hacia la salida mientras se ensancha y pierde concentración. El tiempo característico de la reacción sola es \(1/r=1000\,\mathrm{s}\), muy superior a los tiempos observados en la simulación. La bajada rápida del máximo se debe principalmente al transporte, la difusión y la salida, no a la reacción por sí sola. La malla de referencia del vertido llegó a 2559 vértices, por debajo del tope de 20 000.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\linewidth]{figuras/contaminante.png}
+\caption{Concentración a aproximadamente 0, 0,25, 1 y 2 s, en orden de lectura. FreeFem++ representa \(\log_{10}(C/10^8)\) con un piso gráfico de \(-9\); el piso no modifica la solución ni el criterio de limpieza.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.54\linewidth]{figuras/malla-vertido.png}
+\caption{Malla adaptada al vertido inicial, centrado en \((1,0.125)\). Gráfico de FreeFem++.}
+\end{figure}
+
+\begin{center}
+\begin{tabular}{rll}
+Umbral de \(C\) & Último paso por encima (s) & Primer paso que lo cumple (s)\\
+\hline
+10 & 6,2039 & 6,2103\\
+1 & 7,3254 & 7,3317\\
+0,1 & 8,4454 & 8,4517\\
+\end{tabular}
+\end{center}
+
+El cálculo de referencia da \emph{unos 7,3 s} para el umbral elegido. Con Courant objetivo 0,9, los primeros pasos que cumplen \(\max C\le1\) están a 6,67, 7,33 y 7,32 s, partiendo de las mallas \(64\times32\), \(96\times48\) y \(128\times64\), respectivamente. Con \(96\times48\) y Courant objetivo 0,45 se obtiene 7,35 s. Cada cálculo adapta su propia malla para el vertido. Los resultados se acercan con las dos mallas iniciales más finas, pero los decimales de la tabla identifican pasos de cálculo y no cuantifican la incertidumbre del modelo.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\linewidth]{figuras/evolucion.png}
+\caption{Evolución del máximo de temperatura, su media en la salida y el máximo de concentración (escala logarítmica).}
+\end{figure}
+\subsection{Conclusiones}
+\label{sec:org8c61af0}
+
+Con el modelo efectivo elegido, la contracción acelera el flujo y la garganta alcanza 5,21 m/s en el eje. El aire de entrada domina la temperatura estacionaria; el ambiente exterior aporta calor en una zona limitada de la boca. En el caso del vertido, se puede dar un tiempo de limpieza para un umbral explícito, pero no un tiempo de desaparición exacta. La viscosidad y difusividad efectivas y el umbral elegido condicionan la interpretación de los resultados.
+\section{Reproducción}
+\label{sec:org4823e97}
+
+Desde el directorio de esta memoria, con FreeFem++ disponible:
+
+\begin{verbatim}
+origen=$PWD
+mkdir -p resultados
+cd resultados
+FreeFem++ -nw "$origen/tobera.edp" -v 0
+\end{verbatim}
+
+Los ficheros \texttt{flujo.tsv} y \texttt{perfiles.tsv} contienen los diagnósticos y perfiles del flujo. \texttt{temperatura.tsv} y \texttt{contaminante.tsv} contienen tiempos, Courant, extremos y medias. \texttt{umbrales.tsv} recoge el intervalo entre el último paso por encima de cada umbral y el primero que lo cumple. Usa directorios distintos para las variantes, por ejemplo con \texttt{-nx 64 -ny 32}, \texttt{-solo-flujo 1} o \texttt{-cfl 0.45}.
+
+Desde un directorio de resultados nuevo, para generar los gráficos de FreeFem++ y las curvas:
+
+\begin{verbatim}
+FreeFem++ -fglut capturas.ffglut "$origen/tobera.edp" \
+    -figuras 1 -v 0
+gnuplot "$origen/evolucion.gp"
+\end{verbatim}
+
+El modo gráfico guarda los campos y la malla inicial adaptada en EPS. Para abrir las instantáneas de la ejecución en el visor se puede usar \texttt{ffglut capturas.ffglut}.
+\section{Referencias y uso de IA}
+\label{sec:org652d657}
+
+\begin{itemize}
+\item \href{enunciado-tobera.docx}{Enunciado de la tobera} y \href{../enunciado-entrega.org}{enunciado general de la entrega}.
+\item \href{../../../02-edp/04-fluidos-navier-stokes/flujo-en-canal/canal-flujo.edp}{Flujo en canal}: etiquetas de contorno y condición de no deslizamiento; se sustituye la proyección de presión del ejemplo por el problema mixto estacionario.
+\item \href{../../../02-edp/04-fluidos-navier-stokes/ventilacion-y-transporte/transporte-con-reaccion-y-derivada-total.edp}{Ventilación y transporte con reacción}: perfil parabólico, cálculo previo del flujo y uso de \texttt{convect} con reacción implícita.
+\item \href{../../../02-edp/01-calor-y-conduccion/conveccion-en-el-contorno/conveccion-transitoria.edp}{Convección transitoria en el contorno}: término bilineal y término de fuente de Robin.
+\item \href{../../../02-edp/03-adaptacion-de-mallas/conduccion-conveccion-con-malla-adaptativa.edp}{Conducción con malla adaptativa}: uso de \texttt{adaptmesh} y tope \texttt{nbvx}.
+\item La versión térmica anterior del repositorio (commit \texttt{f133959}) sirvió para contrastar la transformación de la malla y el uso de propiedades de mezcla efectivas; el presente cálculo integra también los apartados de flujo y vertido.
+\end{itemize}
+
+Se utilizó un asistente de IA para contrastar la geometría del enunciado, seleccionar los ejemplos de clase, derivar la forma débil de los escalares, proponer la interpretación operativa del cero de concentración, elaborar el código, ejecutar las comprobaciones y redactar este borrador. Los parámetros efectivos, las condiciones no fijadas en el enunciado y el umbral de limpieza son hipótesis explícitas del modelo.
+\end{document}

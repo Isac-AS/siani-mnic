@@ -1,4 +1,6 @@
 #+TITLE: Flujo, temperatura y transporte de un vertido en una tobera
+#+SUBTITLE: SIANI-MNIC
+#+AUTHOR: Isac Añor Santana
 #+LANGUAGE: es
 #+OPTIONS: toc:nil num:t date:nil
 #+LATEX_CLASS_OPTIONS: [a4paper,11pt]
