@@ -1,107 +1,77 @@
-#+TITLE: Temperatura del aire en una tobera
+#+TITLE: Ejercicio 2. Temperatura del aire en una tobera
 #+LANGUAGE: es
-#+OPTIONS: toc:nil num:nil author:nil date:nil title:nil ^:{}
-#+LATEX_COMPILER: pdflatex
-#+LATEX_HEADER: \AtBeginDocument{\hypersetup{hidelinks,pdftitle={Temperatura del aire en una tobera}}}
-#+LATEX_CLASS: article
-#+LATEX_CLASS_OPTIONS: [11pt,a4paper]
-#+LATEX_HEADER: \usepackage[margin=2.2cm,headheight=15pt]{geometry}
-#+LATEX_HEADER: \usepackage{fancyhdr,booktabs,float}
-#+LATEX_HEADER: \pagestyle{fancy}\fancyhf{}\fancyhead[L]{Métodos numéricos}\fancyhead[R]{EDP · Tobera · Ejercicio 2}\fancyfoot[R]{\thepage}
-#+LATEX_HEADER: \AtBeginDocument{\renewcommand{\figurename}{Figura}\renewcommand{\tablename}{Tabla}}
+#+OPTIONS: toc:nil num:nil author:nil date:nil ^:nil
 
-* Temperatura del aire en una tobera
+* Problema
 
-Se estudia cómo se enfría el aire de una tobera cuando empieza a entrar aire a 15 °C y el exterior se mantiene a 25 °C. Se supone que al inicio la corriente ya está establecida y que el aire interior está a 25 °C. El enunciado deja libre la temperatura inicial del aire.
+El [[file:../enunciado-tobera.docx][enunciado]] pide calcular cómo cambia la temperatura del aire en una tobera de 2 m cuando empieza a entrar aire a 15 °C. Se supone que la corriente ya está establecida y que el interior está inicialmente a 25 °C. Primero se calcula la velocidad y después se mantiene fija durante el enfriamiento, sin tener en cuenta la flotabilidad.
 
-** Geometría y movimiento del aire
+La pared superior sigue =H(x) = 0,375 + 0,125 cos(pi x)= y la inferior es su reflejo. Los 0,5 m de la fórmula son la semialtura máxima: la abertura completa mide 1 m en cada boca y 0,5 m en la garganta.
 
-Para \(0\leq x\leq 2\) m, las paredes son \(y=\pm H(x)\), con \(H(x)=0{,}375+0{,}125\cos(\pi x)\) en metros. Se interpreta la cota de 0,5 m como semialtura, de acuerdo con la ecuación del enunciado. La abertura completa pasa de 1 m en la entrada a 0,5 m en la garganta y vuelve a 1 m en la salida.
+| Contorno | Velocidad           | Temperatura                  |
+|----------+---------------------+------------------------------|
+| Entrada  | Perfil parabólico   | 15 °C                        |
+| Paredes  | Adherencia          | Flujo de calor nulo          |
+| Salida   | Tracción nula       | Intercambio con aire a 25 °C |
 
-Se calculan la velocidad media \(\mathbf{u}=(u,v)\) y la presión cinemática \(p_c=p/\rho\) mediante las ecuaciones estacionarias de Navier–Stokes incompresibles con viscosidad efectiva
-\[
-(\mathbf{u}\cdot\nabla)\mathbf{u}-\nu_{\mathrm{ef}}\Delta\mathbf{u}+\nabla p_c=0,
-\qquad \nabla\cdot\mathbf{u}=0.
-\]
+El perfil de entrada tiene un máximo de 3 m/s en el eje y la velocidad se anula en las paredes. En la salida se usa una condición de Robin: el calor que entra por unidad de superficie es =h (25 - T)=, con =h = 10 W/(m² K)= y =T= la temperatura local de la boca en °C. Este término se calcula por separado del calor que transporta la corriente.
 
-En la entrada se prescribe \((u,v)=(3(1-4y^2),0)\) en m/s, con \(y\) expresada en metros. En las paredes se fija \(\mathbf{u}=0\). En la salida se impone la condición natural \(\nu_{\mathrm{ef}}\partial_n\mathbf{u}-p_c\mathbf{n}=0\).
+* Cálculo en FreeFEM
 
-#+CAPTION: Rapidez y dirección del flujo calculado. El caudal por unidad de profundidad es \(2{,}00\ \mathrm{m^2/s}\) en ambas bocas. En la garganta, donde la abertura se reduce a la mitad, la velocidad media de sección pasa de 2 a 4 m/s.
-#+ATTR_LATEX: :width 0.94\linewidth :placement [H]
+El [[file:tobera-temperatura.edp][programa]] divide la tobera en 9216 triángulos a partir de una cuadrícula de 96 × 48 celdas. Resuelve las ecuaciones estacionarias de Navier–Stokes para un fluido incompresible. Usa elementos cuadráticos para la velocidad y lineales para la presión (Taylor–Hood, P2/P1). Para facilitar la convergencia de Newton se empieza con una viscosidad mayor y se reduce hasta el valor de cálculo.
+
+Para el aire se toman una densidad de 1,20 kg/m³, un calor específico de 1007,3 J/(kg K), una conductividad de 0,02624 W/(m K) y una viscosidad cinemática molecular de 0,000016 m²/s. El Reynolds de entrada, calculado con la abertura de 1 m y la velocidad media de 2 m/s, es 125 000. Para representar la mezcla no resuelta, se suma una viscosidad turbulenta constante de 0,003 m²/s a la molecular. La difusividad térmica efectiva es la molecular, =k/(rho cp)=, más la viscosidad turbulenta dividida por el Prandtl turbulento (0,85). Estos parámetros de mezcla son hipótesis de cálculo sin calibración experimental.
+
+#+CAPTION: Rapidez y dirección del aire. Al reducirse la abertura a la mitad, la velocidad media de sección pasa de 2 m/s en la entrada a 4 m/s en la garganta.
 [[file:figuras/velocidad.pdf]]
 
-** Propiedades del aire y mezcla
+La temperatura se calcula por advección y difusión con elementos lineales (P1) y Euler implícito. El ejemplo de clase [[file:../../conveccion-difusion/derivada-parcial.edp][derivada-parcial.edp]] usa los mismos mecanismos térmicos y también combina una temperatura prescrita con un intercambio de Robin. Aquí se escribe la advección en forma conservativa, incluyendo el flujo de las bocas, y se añade masa concentrada y difusión numérica por aristas para limitar las oscilaciones del frente frío. Para la velocidad, el ejemplo de [[file:../../../../02-edp/04-fluidos-navier-stokes/flujo-en-canal/canal-flujo.edp][flujo en canal]] separa velocidad y presión por proyección; en la tobera se resuelven juntas mediante Newton.
 
-Se adoptan \(\rho=1{,}20\ \mathrm{kg/m^3}\), \(c_p=1007{,}3\ \mathrm{J/(kg\,K)}\), \(k=0{,}02624\ \mathrm{W/(m\,K)}\) y \(\nu=1{,}6\cdot10^{-5}\ \mathrm{m^2/s}\). Con la abertura de entrada y la velocidad media, \(Re=1{,}25\cdot10^5\). Para representar la mezcla no resuelta se usa una viscosidad turbulenta constante \(\nu_t=0{,}003\ \mathrm{m^2/s}\) y un número de Prandtl turbulento \(Pr_t=0{,}85\). Se toma \(\nu_{\mathrm{ef}}=\nu+\nu_t\). Estos dos parámetros son hipótesis de cálculo sin calibración experimental. Se desprecia la flotabilidad y se mantiene el campo de velocidad durante el transitorio térmico.
+Como en el [[file:../../../../02-edp/04-fluidos-navier-stokes/ventilacion-y-transporte/ventilacion-con-paso-de-courant.edp][ejemplo de ventilación]], el paso de tiempo se obtiene con =dt = 0,9 L / U=. Se toma la menor altura de triángulo (0,008928 m) como =L= y una cota de la rapidez calculada (4,6261 m/s) como =U=. El paso es de 0,001737 s y el Courant queda acotado por 0,9.
 
-#+LATEX: \clearpage
-* Del frente frío al régimen estacionario
+* Evolución de la temperatura
 
-El campo térmico satisface \(\partial_tT+\mathbf{u}\cdot\nabla T=\alpha_{\mathrm{ef}}\Delta T\), con difusividad \(\alpha_{\mathrm{ef}}=k/(\rho c_p)+\nu_t/Pr_t\) y conductividad efectiva \(k_{\mathrm{ef}}=\rho c_p\alpha_{\mathrm{ef}}\). La normal \(\mathbf{n}\) apunta hacia fuera. Las condiciones de contorno son
+El frente frío avanza más rápido por el eje que junto a las paredes. A los 0,50 s la temperatura media del dominio ha bajado a 18,37 °C, pero la boca todavía está a 23,95 °C de media. Hacia el final, el núcleo está cerca de 15 °C y quedan dos zonas más cálidas junto a los bordes de la salida.
 
-\begin{align*}
-x=0            &\qquad T=15\,^{\circ}\mathrm{C},\\
-y=\pm H(x)     &\qquad \partial_n T=0,\\
-x=2            &\qquad -k_{\mathrm{ef}}\partial_n T=h(T-25\,^{\circ}\mathrm{C}),\quad h=10\ \mathrm{W/(m^2\,K)}.
-\end{align*}
-
-Las paredes están aisladas. En la boca de salida, la condición de Robin hace entrar calor cuando el aire interior está más frío que el exterior. Además, el aire transporta energía por advección. El modelo aplica la misma ley de Robin en toda la boca y evalúa el flujo advectivo con la temperatura local, también donde la velocidad cambia de signo.
-
-#+CAPTION: Temperatura en seis instantes de la simulación con una escala común. El amarillo representa el aire más cálido. En \(t=0\) los nodos de la entrada ya tienen la temperatura prescrita.
-#+ATTR_LATEX: :width 0.93\linewidth :placement [H]
+#+CAPTION: Temperatura en seis instantes, con la misma escala de colores. En el primer campo ya se ha impuesto la temperatura de entrada.
 [[file:figuras/temperaturas.pdf]]
 
-A los 0,50 s, la temperatura media del dominio ha bajado a 18,37 °C y la media de la boca aún es 23,95 °C. El frente frío avanza antes por el eje. El aire junto a las paredes se renueva más despacio. En el tramo divergente el flujo calculado presenta retorno local cerca de las paredes. Allí el intercambio con el exterior mantiene dos zonas cálidas junto a la salida, incluso cuando el núcleo se aproxima a 15 °C.
-
-#+LATEX: \clearpage
-* Verificación del cálculo
-
-El flujo se resuelve en FreeFEM con elementos de Taylor–Hood (\(P_2/P_1\)) y Newton con continuación en viscosidad. Para la temperatura se integra por partes el transporte \(\nabla\cdot(\mathbf{u}T)\) y se conserva el flujo advectivo de las bocas. Se usan elementos \(P_1\), Euler implícito, masa concentrada y difusión numérica por aristas para limitar las oscilaciones del frente.
-
-** Paso de tiempo y criterio de parada
-
-En la malla fina hay 9216 triángulos. La menor altura de triángulo es \(\ell_{\min}=0{,}008928\) m. Se obtiene una cota \(U=4{,}6261\) m/s para la rapidez a partir de los coeficientes de Bernstein del campo cuadrático en cada triángulo. Se usa \(\Delta t=0{,}9\ell_{\min}/U\simeq0{,}001737\) s. Así, el Courant local está acotado por 0,9.
-
-Se resuelve aparte el problema térmico estacionario en la misma malla. La simulación se detiene cuando \(E(t)=\max_i\lvert T_i(t)-T_{i,\mathrm{est}}\rvert<0{,}01\,^{\circ}\mathrm{C}\). Con elementos \(P_1\) el máximo nodal coincide con el máximo sobre los triángulos. En la malla fina hacen falta 10 338 pasos para alcanzar ese umbral.
-
-#+CAPTION: Medias de temperatura y error respecto al estacionario discreto. La línea discontinua marca la tolerancia de parada. La curva del aire saliente pondera por el caudal que sale.
-#+ATTR_LATEX: :width 0.95\linewidth :placement [H]
-[[file:figuras/convergencia.pdf]]
-
-#+CAPTION: Temperaturas en °C al alcanzar el mismo umbral temporal en cada malla. La media del dominio pondera por área y la de la boca pondera por longitud.
-#+ATTR_LATEX: :align lrrrrr :booktabs t :placement [H]
-| Malla             | \(\Delta t\) (s) | Parada (s) | \(\bar T_{\Omega}\) | \(\bar T_{\rm boca}\) | \(T_{\rm saliente}\) |
-|-------------------+------------------+------------+---------------------+-----------------------+----------------------|
-| \(48\times 20\)   |         0,003940 |      16,17 |               15,42 |                 17,07 |                15,18 |
-| \(72\times 32\)   |         0,002519 |      17,27 |               15,54 |                 17,46 |                15,21 |
-| \(96\times 48\)   |         0,001737 |      17,96 |               15,62 |                 17,74 |                15,22 |
-
-Entre las dos últimas mallas, la media de la boca cambia 0,28 °C y la temperatura del aire saliente cambia unos 0,02 °C. El tiempo de parada varía 0,68 s. Los decimales de la tabla permiten comparar las ejecuciones. La precisión espacial depende de la malla y de la difusión numérica.
-
-#+LATEX: \clearpage
-* Qué temperatura tiene el aire que sale
-
-El caudal por unidad de profundidad que atraviesa la boca derecha hacia fuera es \(Q_+=2{,}0554\ \mathrm{m^2/s}\). Cerca de las paredes vuelven \(0{,}0554\ \mathrm{m^2/s}\) y el caudal neto es \(2{,}00\ \mathrm{m^2/s}\). Para calcular la temperatura del aire que sale se pondera cada tramo por su velocidad normal positiva,
-\[
-T_{\rm saliente}=\frac{\int_{x=2}\max(\mathbf{u}\cdot\mathbf{n},0)\,T\,ds}{Q_+}.
-\]
-
-Al final se obtienen 15,22 °C para el aire saliente y 17,74 °C para la media de la boca. La mayor parte del caudal sale por el núcleo frío. Los bordes cálidos tienen más peso en la media por longitud.
-
-#+CAPTION: Capturas del visor de FreeFEM a los 0,25 y 17,96 s. Ambas usan los mismos niveles de temperatura, en °C.
-#+ATTR_LATEX: :width 0.99\linewidth :placement [H]
+#+CAPTION: Capturas del visor de FreeFEM a los 0,25 y 17,96 s, con los mismos niveles de temperatura.
 [[file:figuras/capturas-freefem.png]]
 
-** Balance de energía
+* Resultados y comprobaciones
 
-Tomando como referencia 15 °C, la variación de energía almacenada es la potencia recibida por Robin y por la entrada de temperatura prescrita, menos la advección neta saliente. Todas las potencias se expresan por metro de profundidad. En el último paso, el exterior aporta 72,57 W/m por Robin, la contribución difusiva discreta de la entrada es despreciable y salen 73,11 W/m netos por advección. Por tanto, el aire todavía pierde 0,54 W/m. El programa comprueba en cada paso que el residuo del balance discreto es inferior a \(10^{-5}\) W/m en valor absoluto.
+Se calcula también el estacionario térmico en la misma malla. El transitorio termina cuando la mayor diferencia nodal con ese campo baja de 0,01 °C. La ejecución alcanzó ese umbral tras *10 338 pasos (17,96 s)*, con una diferencia máxima de 0,00999 °C.
 
-** Alcance del resultado
+#+CAPTION: Evolución de las tres temperaturas medias y de la diferencia máxima respecto al estacionario. La línea discontinua marca la tolerancia de parada.
+[[file:figuras/convergencia.pdf]]
 
-En la malla intermedia, al duplicar \(\nu_t\) a \(0{,}006\ \mathrm{m^2/s}\) manteniendo \(Pr_t\), la media final de la boca pasa de 17,46 a 16,14 °C y la del aire saliente de 15,21 a 15,10 °C. Esta sensibilidad al modelo de mezcla limita la interpretación de las cifras como predicción física. En las tres mallas, el núcleo se enfría antes y la salida conserva zonas cálidas junto a las paredes.
+Por la boca salen 2,0554 m²/s de aire por unidad de profundidad y retornan 0,0554 m²/s cerca de las paredes. El caudal neto coincide con el de entrada (2,00 m²/s). La media por longitud de toda la boca termina en *17,74 °C*. Si se cuentan solo las zonas por donde sale aire y se pondera por su caudal, el resultado es *15,22 °C*: el núcleo frío transporta la mayor parte del aire. Para la advección del retorno se usa la temperatura local de la boca. Los 25 °C del exterior se aplican al intercambio de Robin, no como temperatura prescrita para el aire que retorna.
 
-** Fuentes y uso de IA
+En el último paso entran 72,57 W/m por intercambio con el exterior y salen 73,11 W/m netos por advección, tomando 15 °C como referencia. El flujo térmico difusivo en la entrada es despreciable a ese tiempo. Por tanto, el aire pierde todavía 0,54 W por metro de profundidad. El programa comprueba en cada paso que el residuo del balance discreto es inferior a 0,00001 W/m y que la temperatura se mantiene entre 15 y 25 °C salvo la tolerancia numérica.
 
-Enunciado de la tobera y programas de clase =canal-flujo.edp= y =derivada-total.edp=. Documentación de FreeFEM sobre [[https://doc.freefem.org/tutorials/navierStokesNewton.html][Newton para Navier–Stokes estacionario]] y [[https://doc.freefem.org/tutorials/thermalConduction.html][conducción e intercambio térmico]].
+* Sensibilidad y conclusión
 
-Se utilizó ChatGPT (Codex) para interpretar la geometría, elegir y contrastar el modelo de mezcla, implementar las condiciones de contorno, ejecutar las simulaciones, verificar el balance y redactar la memoria. Las figuras y las tablas proceden de los campos calculados en FreeFEM.
+#+CAPTION: Temperaturas en °C al alcanzar la misma tolerancia temporal en cada malla.
+|   Malla | Tiempo (s) | Dominio |  Boca | Aire saliente |
+|---------+------------+---------+-------+---------------|
+| 48 × 20 |      16,17 |   15,42 | 17,07 |         15,18 |
+| 72 × 32 |      17,27 |   15,54 | 17,46 |         15,21 |
+| 96 × 48 |      17,96 |   15,62 | 17,74 |         15,22 |
+
+Al pasar de la malla intermedia a la fina, la media de la boca aumenta 0,28 °C. Si en la malla intermedia se duplica la viscosidad turbulenta a 0,006 m²/s, la media de la boca baja de 17,46 a 16,14 °C y la del aire saliente de 15,21 a 15,10 °C. La tolerancia de 0,01 °C indica cercanía al estacionario discreto, no precisión física. El resultado más claro del cálculo es que el aire sale sobre todo por el núcleo frío, mientras que los bordes más cálidos elevan la media de la boca.
+
+* Reproducción y referencias
+
+Desde el directorio de esta memoria, ejecutar en una carpeta aparte para no sobrescribir la [[file:evolucion.tsv][serie incluida]]:
+
+#+begin_src sh :eval never-export
+salida=$(mktemp -d)
+cp tobera-temperatura.edp "$salida/"
+(cd "$salida" && FreeFem++ -nw tobera-temperatura.edp)
+printf 'Resultados en %s\n' "$salida"
+#+end_src
+
+La ejecución genera la malla, =evolucion.tsv= y siete ficheros =campo-N.tsv= con los campos nodales. La documentación de FreeFEM sobre [[https://doc.freefem.org/tutorials/navierStokesNewton.html][Navier–Stokes con Newton]] y [[https://doc.freefem.org/tutorials/thermalConduction.html][conducción e intercambio térmico]] complementa los ejemplos de clase citados arriba.
+
+Se utilizó ChatGPT (Codex) para interpretar la geometría, plantear y contrastar el modelo de mezcla, implementar las condiciones de contorno, ejecutar las simulaciones, comprobar el balance y redactar la memoria. Las figuras y las tablas proceden del cálculo en FreeFEM.
