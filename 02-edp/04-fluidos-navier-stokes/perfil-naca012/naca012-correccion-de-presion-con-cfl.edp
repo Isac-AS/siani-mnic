@@ -1,0 +1,128 @@
+
+real ang;
+
+ang=20; // angulo alpha , angulo de ataque
+
+ang=ang*pi/180;
+
+real V=83.3;   //  m/s  , 300 km/h
+
+int nodos=120;
+int nodos1=60;
+
+real s0=clock();
+real TIME;
+real esca=0.76;
+
+border  a(t=0,2*pi)  {x=4.5*cos(t)-0.5; y=4.5*sin(t);label=1;}     
+
+border  upper(t=0,1)  {x=t*esca;y=esca*(0.17735*sqrt(t)-0.075597*t-0.212836*(t^2)+0.17363*(t^3)-0.06254*(t^4));label=2;}
+
+border  lower(t=1,0)  {x=t*esca;y=-esca*(0.17735*sqrt(t)-0.075597*t-0.212836*(t^2)+0.17363*(t^3)-0.06254*(t^4));label=2;}
+
+border  c(t=0,2*pi)  {x=0.8*cos(t)+0.5;y=0.8*sin(t);}
+
+
+mesh    Zoom  =  buildmesh(c(nodos)+upper(nodos1)+lower(nodos1));
+
+mesh  Th  =  buildmesh(a(nodos)+upper(nodos1)+lower(nodos1));
+plot(Zoom, cmm="Malla Zoom",wait=1);
+plot(Th,cmm="Malla",wait=1);
+
+fespace Vh(Th,P1);
+fespace Qh(Th,P0);
+Vh u=0,v=0,p=0,us=0,vs=0,phi=0,w,uold,vold,fu,fv;
+Qh hh=hTriangle;
+
+fespace ZVh(Zoom,P1);
+
+real nu=0.000016;
+real uEntrada=V;
+real t=0.,tmax=5.,dt=0.01,dtMax=0.01;
+real cflObjetivo=0.90;
+real area=int2d(Th)(1.);
+int iter=0;
+
+// Salida label 3: condicion natural de difusion en ambos predictores.
+// Entrada uniforme del adjunto; prevalece la pared en sus esquinas.
+
+problem momentumX(us,w,solver=UMFPACK)=
+ int2d(Th)(us*w/dt+nu*(dx(us)*dx(w)+dy(us)*dy(w)))
+ -int2d(Th)((fu/dt-dx(p))*w)
+ +on(1,us=uEntrada)+on(2,us=0);
+
+problem momentumY(vs,w,solver=UMFPACK)=
+ int2d(Th)(vs*w/dt+nu*(dx(vs)*dx(w)+dy(vs)*dy(w)))
+ -int2d(Th)((fv/dt-dy(p))*w)
+ +on(1,2,vs=0);
+
+// Delta(phi)=div(U*)/dt; phi=0 en salida, Neumann homogeneo en resto.
+// No se resta la divergencia media: Poisson tiene Dirichlet en salida.
+
+problem pressureCorrection(phi,w,solver=UMFPACK)=
+ int2d(Th)(dx(phi)*dx(w)+dy(phi)*dy(w))
+ +int2d(Th)((dx(us)+dy(vs))*w/dt)
+ +on(3,phi=0);
+
+// Proyeccion con masa consistente; restablece los contornos de velocidad.
+problem projectX(u,w,solver=UMFPACK)=
+ int2d(Th)(u*w)-int2d(Th)((us-dt*dx(phi))*w)
+ +on(1,u=uEntrada)+on(2,u=0);
+
+problem projectY(v,w,solver=UMFPACK)=
+ int2d(Th)(v*w)-int2d(Th)((vs-dt*dy(phi))*w)
+ +on(1,2,v=0);
+
+// Misma estimacion P0 del Courant que en Hidrodinamica.
+// Es un indicador por triangulo, no un maximo puntual riguroso.
+
+while(t<tmax-1.e-12){
+ Qh rateCourant=sqrt(u*u+v*v)/hh;
+ dt=dtMax;
+ 
+while(dt*rateCourant[].max>cflObjetivo)dt=dt/2.;
+ dt=min(dt,tmax-t);
+ uold=u;vold=v;
+ 
+fu=convect([uold,vold],-dt,uold);
+ fv=convect([uold,vold],-dt,vold);
+
+ momentumX;
+ momentumY;
+ pressureCorrection;
+ p=p+phi;
+ projectX;
+ projectY;
+
+ t=t+dt;iter=iter+1;
+ if(iter==1 || iter%20==0 || t>=tmax-1.e-12){
+  Qh speed=sqrt(u*u+v*v),courant=dt*speed/hh;
+  real rel=sqrt(int2d(Th)((u-uold)^2+(v-vold)^2)
+               /max(1.e-20,int2d(Th)(u*u+v*v)));
+  real divnorm=sqrt(int2d(Th)((dx(u)+dy(v))^2)/area);
+  real qin=-int1d(Th,1)(u*N.x+v*N.y);
+  real qout=int1d(Th,3)(u*N.x+v*N.y);
+  cout<<"t="<<t<<" dt="<<dt<<" Umax(P0)="<<speed[].max
+      <<" CFL(P0)="<<courant[].max<<" cambio="<<rel
+      <<" divRMS="<<divnorm<<" Qin="<<qin<<" Qout="<<qout<<endl;
+  //plot([u,v],value=1,wait=0,cmm="Velocidad t="+t+" s");
+
+
+
+ZVh press=p*1.225; // 1.225 es la densidad del aire
+// press es la presion real, p es la presion de calculo
+
+	ZVh Zpres=press;
+	ZVh Zux=u;
+	ZVh Zuy=v;
+
+	if ( !(iter % 20))
+	plot([Zux,Zuy],coef=0.4,cmm=" ZOOM vector velocidad en tiempo ="+t, value=1);
+
+	
+	TIME+=dt;
+	cout << " dt = " << dt << " TIME = "<<TIME<<endl;
+
+
+ }
+}

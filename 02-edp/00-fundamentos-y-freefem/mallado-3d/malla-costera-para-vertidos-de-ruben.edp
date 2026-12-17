@@ -1,0 +1,34 @@
+load "msh3"
+load "medit" 
+verbosity=0;
+
+real anchocosta=100;
+real maradentro=400;
+real profundidadtotal=100;
+real profundidad1=10;
+real longprofundidadtotal=80; //longitud del tramo más profundo
+real longprofundidad1=10; //longitud del tramo menos profundo
+int elementosporcontorno=10;
+int elementosenz=10; 
+
+border aa(t=0,maradentro){x=t; y=0 ;};
+border bb(t=0,anchocosta){x=maradentro; y= t;};
+border cc(t=maradentro,0){x=t; y=anchocosta ;};
+border dd(t=anchocosta,0){x= 0 ; y = t;};
+
+mesh Th2d=buildmesh(aa(elementosporcontorno*4)+bb(elementosporcontorno) + cc(elementosporcontorno*4) + dd(elementosporcontorno));
+plot(Th2d,wait=1);
+// El origen de coordenadas está en el fondo del mar
+//El tramo inclinado se obtiene a partir de los datos anteriores
+
+func zmin=0*(x<=longprofundidadtotal)+((profundidadtotal-profundidad1)/(maradentro-longprofundidad1-longprofundidadtotal)*x+(-(profundidadtotal-profundidad1)/(maradentro-longprofundidad1-longprofundidadtotal))*longprofundidadtotal)*(x>longprofundidadtotal)*(x<(maradentro-longprofundidad1))+(profundidadtotal-profundidad1)*(x>=(maradentro-longprofundidad1)); 
+
+func zmax=profundidadtotal; 
+
+mesh3 Th3=buildlayers(Th2d, elementosenz,zbound=[zmin,zmax]); 
+
+savemesh(Th3,"mar.mesh");
+medit("mar",Th3);
+plot(Th3);
+//La posición del emisario submarino siguiendo la propuesta sería:
+//x=103.33	y=10	z=50
