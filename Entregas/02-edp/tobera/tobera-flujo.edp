@@ -1,0 +1,80 @@
+// Apartado 1: Navier-Stokes estacionario e incompresible.
+// Ejecutar desde un directorio de resultados: FreeFem++ -nw /ruta/tobera-flujo.edp
+include "getARGV.idp"
+verbosity=0;
+
+// Geometría: longitud 2 m y altura TOTAL máxima 0.5 m.
+// Se escala la fórmula del enunciado al 50 % para respetar esa altura.
+int nx=getARGV("-nx",96), ny=getARGV("-ny",48);
+// Múltiplos de 4 en x para que las cinco secciones coincidan con columnas.
+assert(nx>=8 && ny>=4 && nx%4==0 && ny%2==0);
+real semiMax=0.25;
+func real H(real xx){return semiMax*(0.75+0.25*cos(pi*xx));}
+mesh Th=square(nx,ny,[2*x,(2*y-1)*H(2*x)],flags=3);
+
+// Etiquetas de square: 1 y 3 paredes, 2 salida, 4 entrada.
+// El perfil vale 3 m/s en el eje y cero en los extremos de la entrada.
+real uMaxEntrada=3., semiEntrada=H(0.);
+func perfil=uMaxEntrada*(1.-(y/semiEntrada)^2);
+real nu=0.03; // Viscosidad cinemática efectiva de la memoria, en m²/s.
+
+fespace Vh(Th,P2);
+fespace Qh(Th,P1);
+Vh u,v,w,z,uo,vo;
+Qh p,q;
+macro Grad(f,g) (dx(f)*dx(g)+dy(f)*dy(g)) //
+macro Adv(a,b,f) (a*dx(f)+b*dy(f)) //
+
+// Stokes: sin advección, para obtener la aproximación inicial de Newton.
+// Sin on() en la salida: condición natural nu*dU/dn - p*n = 0.
+solve stokes([u,v,p],[w,z,q],solver=UMFPACK)=
+    int2d(Th)(nu*(Grad(u,w)+Grad(v,z))
+              -p*(dx(w)+dy(z))-q*(dx(u)+dy(v)))
+    + on(4,u=perfil,v=0.) + on(1,3,u=0.,v=0.);
+
+// Newton: se linealiza (U · grad)U alrededor de Uo=(uo,vo).
+// Para cada componente f, la aproximación es
+// Adv(Uo,f) + Adv(U,fo) - Adv(Uo,fo), con fo de la iteración anterior.
+problem navierStokes([u,v,p],[w,z,q],solver=UMFPACK)=
+    int2d(Th,qforder=6)(nu*(Grad(u,w)+Grad(v,z))
+        +(Adv(uo,vo,u)+Adv(u,v,uo))*w
+        +(Adv(uo,vo,v)+Adv(u,v,vo))*z
+        -p*(dx(w)+dy(z))-q*(dx(u)+dy(v)))
+    - int2d(Th,qforder=6)(Adv(uo,vo,uo)*w+Adv(uo,vo,vo)*z)
+    + on(4,u=perfil,v=0.) + on(1,3,u=0.,v=0.);
+
+real cambio=1., tolerancia=1.e-9;
+for(int iter=0;iter<20 && cambio>tolerancia;++iter){
+    uo=u; vo=v;
+    navierStokes;
+    uo[]-=u[]; vo[]-=v[];
+    cambio=max(uo[].linfty,vo[].linfty);
+    cout<<"Newton "<<iter+1<<": cambio maximo de velocidad = "<<cambio<<" m/s"<<endl;
+}
+assert(cambio<=tolerancia);
+
+// Caudal por unidad de profundidad: integral del perfil parabólico.
+real qTeorico=(4./3.)*semiEntrada*uMaxEntrada;
+real qEntrada=-int1d(Th,4)(u*N.x+v*N.y);
+real qSalida=int1d(Th,2)(u*N.x+v*N.y);
+assert(abs(qEntrada-qTeorico)<1.e-9 && abs(qSalida-qEntrada)<1.e-8);
+cout<<"Caudal de entrada y salida (m2/s): "<<qEntrada<<" "<<qSalida<<endl;
+cout<<"Velocidad axial en el centro de la garganta (m/s): "<<u(1.,0.)<<endl;
+
+// Malla y coeficientes P2 de u y v para reutilizar el campo en el transporte.
+savemesh(Th,"tobera-flujo.msh");
+ofstream campo("tobera-flujo-p2.txt");
+campo.precision(17);
+campo<<u[]<<endl<<v[]<<endl;
+
+// Valores de u y v en cinco secciones, desde la entrada hasta la salida.
+ofstream perfiles("tobera-flujo-perfiles.tsv");
+perfiles.precision(12);
+perfiles<<"x_m\ty_m\tu_m_s\tv_m_s"<<endl;
+for(int s=0;s<=4;++s){
+    real xx=s/2.;
+    for(int j=-40;j<=40;++j){
+        real yy=H(xx)*j/40.;
+        perfiles<<xx<<"\t"<<yy<<"\t"<<u(xx,yy)<<"\t"<<v(xx,yy)<<endl;
+    }
+}
