@@ -1,41 +1,40 @@
-// Apartado 1: Navier-Stokes estacionario e incompresible.
-// Ejecutar desde un directorio de resultados: FreeFem++ /ruta/tobera-flujo.edp
-// Añadir -nw para ejecutar sin abrir una ventana.
+// Ejercicio 1: Navier-Stokes estacionario e incompresible.
+// Ejecutar desde el directorio de resultados: FreeFem++ /ruta/tobera-ej-1-flujo.edp
+// Añadir -nw para calcular sin ventana.
 include "getARGV.idp"
 verbosity=0;
 
-// Geometría: longitud 2 m y altura TOTAL máxima 0.5 m.
-// Se escala la fórmula del enunciado al 50 % para respetar esa altura.
+// Tobera de 2 m. Se divide por dos la fórmula para que la altura total máxima sea 0.5 m.
 int nx=getARGV("-nx",96), ny=getARGV("-ny",48);
-// Múltiplos de 4 en x para que las cinco secciones coincidan con columnas.
+// Así hay nodos en el eje y en las cinco secciones que se muestrean al final.
 assert(nx>=8 && ny>=4 && nx%4==0 && ny%2==0);
 real semiMax=0.25;
 func real H(real xx){return semiMax*(0.75+0.25*cos(pi*xx));}
 mesh Th=square(nx,ny,[2*x,(2*y-1)*H(2*x)],flags=3);
 
-// Etiquetas de square: 1 y 3 paredes, 2 salida, 4 entrada.
-// El perfil vale 3 m/s en el eje y cero en los extremos de la entrada.
+// Bordes: paredes 1 y 3, salida 2, entrada 4. La entrada lleva un perfil parabólico.
 real uMaxEntrada=3., semiEntrada=H(0.);
 func perfil=uMaxEntrada*(1.-(y/semiEntrada)^2);
-real nu=0.03; // Viscosidad cinemática efectiva de la memoria, en m²/s.
+real nu=0.03; // Viscosidad cinemática efectiva (m²/s), no molecular.
 
+// Taylor-Hood: velocidad cuadrática (P2) y presión lineal (P1).
 fespace Vh(Th,P2);
 fespace Qh(Th,P1);
 Vh u,v,w,z,uo,vo;
 Qh p,q;
+// Grad es un producto de gradientes; Adv deriva f en la dirección (a,b).
 macro Grad(f,g) (dx(f)*dx(g)+dy(f)*dy(g)) //
 macro Adv(a,b,f) (a*dx(f)+b*dy(f)) //
 
-// Stokes: sin advección, para obtener la aproximación inicial de Newton.
-// Sin on() en la salida: condición natural nu*dU/dn - p*n = 0.
+// Primero se resuelve Stokes (sin advección) para iniciar Newton.
+// La entrada tiene velocidad impuesta, las paredes son fijas y la salida es libre.
 solve stokes([u,v,p],[w,z,q],solver=UMFPACK)=
     int2d(Th)(nu*(Grad(u,w)+Grad(v,z))
               -p*(dx(w)+dy(z))-q*(dx(u)+dy(v)))
     + on(4,u=perfil,v=0.) + on(1,3,u=0.,v=0.);
 
-// Newton: se linealiza (U · grad)U alrededor de Uo=(uo,vo).
-// Para cada componente f, la aproximación es
-// Adv(Uo,f) + Adv(U,fo) - Adv(Uo,fo), con fo de la iteración anterior.
+// Newton: en la advección, Uo=(uo,vo) es la velocidad anterior.
+// Para cada componente f: (Uo · grad)f + (U · grad)fo - (Uo · grad)fo.
 problem navierStokes([u,v,p],[w,z,q],solver=UMFPACK)=
     int2d(Th,qforder=6)(nu*(Grad(u,w)+Grad(v,z))
         +(Adv(uo,vo,u)+Adv(u,v,uo))*w
@@ -44,7 +43,7 @@ problem navierStokes([u,v,p],[w,z,q],solver=UMFPACK)=
     - int2d(Th,qforder=6)(Adv(uo,vo,uo)*w+Adv(uo,vo,vo)*z)
     + on(4,u=perfil,v=0.) + on(1,3,u=0.,v=0.);
 
-// Se dibujan las aproximaciones de Newton, no una evolución en tiempo físico.
+// Parar cuando el cambio máximo en los nodos sea pequeño. Newton no avanza en tiempo.
 Vh rapidez;
 real cambio=1., tolerancia=1.e-9;
 for(int iter=0;iter<20 && cambio>tolerancia;++iter){
@@ -59,7 +58,7 @@ for(int iter=0;iter<20 && cambio>tolerancia;++iter){
 }
 assert(cambio<=tolerancia);
 
-// Caudal por unidad de profundidad: integral del perfil parabólico.
+// Comprobar el caudal de entrada y que por la salida pasa el mismo caudal.
 real qTeorico=(4./3.)*semiEntrada*uMaxEntrada;
 real qEntrada=-int1d(Th,4)(u*N.x+v*N.y);
 real qSalida=int1d(Th,2)(u*N.x+v*N.y);
@@ -67,7 +66,7 @@ assert(abs(qEntrada-qTeorico)<1.e-9 && abs(qSalida-qEntrada)<1.e-8);
 cout<<"Caudal de entrada y salida (m2/s): "<<qEntrada<<" "<<qSalida<<endl;
 cout<<"Velocidad axial en el centro de la garganta (m/s): "<<u(1.,0.)<<endl;
 
-// Malla y coeficientes P2 de u y v para reutilizar el campo en el transporte.
+// Los ejercicios 2 y 3 leen esta malla y los vectores P2 de velocidad.
 savemesh(Th,"tobera-flujo.msh");
 ofstream campo("tobera-flujo-p2.txt");
 campo.precision(17);
@@ -85,5 +84,5 @@ for(int s=0;s<=4;++s){
     }
 }
 
-// Mostrar la solución convergida y esperar al usuario en la ventana.
+// Mostrar el resultado final hasta que se cierre la ventana.
 plot(rapidez,fill=true,value=true,wait=true,cmm="Flujo estacionario: rapidez (m/s)");
