@@ -1,4 +1,4 @@
-% Created 2026-12-20 Sun 16:21
+% Created 2026-12-20 Sun 16:29
 % Intended LaTeX compiler: pdflatex
 \documentclass[11pt]{article}
 
@@ -29,7 +29,7 @@
 
 \maketitle
 \section*{Idea básica}
-\label{sec:orgebe63af}
+\label{sec:org2dae343}
 
 En una cadena de Markov, un \emph{estado} describe la situación actual. La
 probabilidad del siguiente estado depende del actual, no de cómo se
@@ -41,10 +41,10 @@ las probabilidades tras un paso y \(dP^2\), tras dos.
 Los enunciados se han traducido del documento de la entrega. En el anexo
 se desarrollan paso a paso los sistemas y los productos.
 \section*{Ejercicio 2. Clasificación de las matrices}
-\label{sec:orgbfab3ca}
+\label{sec:org7a23fd9}
 
 \subsection*{Enunciado}
-\label{sec:orgf7e158c}
+\label{sec:org7275170}
 
 Clasificar cada una de las siguientes matrices de transición como
 regular, absorbente o ninguna de las dos. Para las regulares, calcular
@@ -70,7 +70,7 @@ absorbentes, calcular la matriz fundamental.
 
 \newpage
 \subsection*{Resolución}
-\label{sec:org88e0cc3}
+\label{sec:org939a081}
 
 Una cadena es \textbf{regular} si alguna potencia \(P^m\) tiene todas sus
 entradas positivas. Esto significa que, con un mismo número de pasos,
@@ -109,7 +109,7 @@ se puede esperar en 1 antes de partir, de modo que \(P^3\) es positiva.
 En (e) y (l), quedarse en el estado absorbente impide que una potencia
 de \(P\) tenga todas sus entradas positivas.
 \subsubsection*{Distribuciones estacionarias}
-\label{sec:orgafe7992}
+\label{sec:org3a51ba8}
 
 Para obtener una ecuación por estado, se multiplica el vector \(\pi\)
 por la columna correspondiente de \(P\). Por ejemplo, en (c) se
@@ -130,7 +130,7 @@ Apartado & Ecuaciones para \(\pi=(x_1,x_2,\ldots)\) & Vector estacionario\\
 
 \newpage
 \subsubsection*{Matrices fundamentales}
-\label{sec:orgfe2fccd}
+\label{sec:org6f69d14}
 
 En una cadena absorbente, los estados que no absorben se llaman
 \emph{transitorios}. La matriz \(Q\) se obtiene de \(P\) conservando solo
@@ -185,10 +185,10 @@ continuación. El mismo cálculo da las de (h) y (k).
 
 \newpage
 \section*{Ejercicio 31. La rata en el laberinto}
-\label{sec:orgf2facb3}
+\label{sec:orgd88eea1}
 
 \subsection*{Enunciado}
-\label{sec:orga44f0d1}
+\label{sec:orgae2390d}
 
 Se suelta una rata en el laberinto de la figura 8.3. La rata recorre
 las habitaciones hasta que entra en una que contiene comida (A o F),
@@ -215,64 +215,127 @@ encuentre la comida en A?
 encuentre la comida en F?
 \end{description}
 \subsection*{Resolución}
-\label{sec:org29fa4ae}
+\label{sec:orga7bf343}
 
-Cada habitación es un estado y atravesar una puerta es un paso. A y
-F son absorbentes porque contienen comida. Desde B hay dos salidas
-(A y C); desde C, tres (B, D y E); desde D, una (C); y desde E, dos
-(C y F).
+\subsubsection*{De las puertas a la matriz de transición}
+\label{sec:orgc5383ba}
 
-En el orden \((B,C,D,E)\), las transiciones entre habitaciones sin
-comida y el resultado de resolver \((I-Q)N=I\) son:
+Se parte de la matriz completa \(P\), de tamaño \(6\times 6\): la fila
+indica la habitación actual y la columna, la siguiente. Desde B y E
+hay dos puertas por las que salir (cada una con probabilidad \(1/2\));
+desde C hay tres (\(1/3\) cada una) y desde D solo se puede ir a C.
 
-\textbf{Q: probabilidades de transición entre habitaciones sin comida.}
+\textbf{\(P\): probabilidades de transición en un paso.} Cada fila suma 1.
+
 \begin{center}
-\begin{tabular}{rrrr}
-0 & 1/2 & 0 & 0\\
-1/3 & 0 & 1/3 & 1/3\\
-0 & 1 & 0 & 0\\
-0 & 1/2 & 0 & 0\\
+\begin{tabular}{lcccccc}
+Desde / hacia & A & B & C & D & E & F\\
+\hline
+A & 1 & 0 & 0 & 0 & 0 & 0\\
+B & 1/2 & 0 & 1/2 & 0 & 0 & 0\\
+C & 0 & 1/3 & 0 & 1/3 & 1/3 & 0\\
+D & 0 & 0 & 1 & 0 & 0 & 0\\
+E & 0 & 0 & 1/2 & 0 & 0 & 1/2\\
+F & 0 & 0 & 0 & 0 & 0 & 1\\
 \end{tabular}
 \end{center}
 
-\textbf{N: visitas esperadas. Las filas indican la habitación inicial.}
+A y F son \textbf{absorbentes}: tienen un 1 en la diagonal porque, una vez
+allí, la rata no sale. La cadena es absorbente porque desde B se llega
+a A, desde E a F y desde C o D se puede llegar a B. Desde cualquiera
+de las cuatro habitaciones sin comida hay al menos una probabilidad
+\(1/6\) de llegar a la comida en tres pasos o menos. La probabilidad
+de seguir sin comida tras \(m\) bloques de tres pasos es, como máximo,
+\((5/6)^m\), que tiende a cero.
+
+\textbf{\(Q\): probabilidades de transición entre estados transitorios.}
+Se toma el bloque de \(P\) con filas y columnas B, C, D y E, sin
+repartir de nuevo las probabilidades. La fila B suma \(1/2\) porque
+el otro \(1/2\) corresponde a la salida hacia A. En E ocurre lo mismo con F.
+
 \begin{center}
-\begin{tabular}{rrrr}
-3/2 & 3/2 & 1/2 & 1/2\\
-1 & 3 & 1 & 1\\
-1 & 3 & 2 & 1\\
-1/2 & 3/2 & 1/2 & 3/2\\
+\begin{tabular}{lcccc}
+Desde / hacia & B & C & D & E\\
+\hline
+B & 0 & 1/2 & 0 & 0\\
+C & 1/3 & 0 & 1/3 & 1/3\\
+D & 0 & 1 & 0 & 0\\
+E & 0 & 1/2 & 0 & 0\\
 \end{tabular}
 \end{center}
 
-Por ejemplo, si \(v_i\) es el número esperado de visitas a C al
-empezar en \(i\), el primer paso da \(v_B=v_E=v_C/2\) y
-\(v_D=v_C\). Al empezar en C se cuenta la visita inicial:
-\(v_C=1+(v_B+v_D+v_E)/3=1+2v_C/3\). De ahí sale la columna de C.
+\newpage
+\subsubsection*{De las probabilidades a las visitas esperadas}
+\label{sec:orgf661531}
+
+Si se parte de \(i\), \((Q^k)_{ij}\) es la probabilidad de estar en la
+habitación transitoria \(j\) al cabo de \(k\) pasos: los recorridos que
+acaban allí no han pasado por A ni F. En el paso \(k\) se cuenta una
+visita si se está en \(j\) y cero si no. Su contribución media es, por
+tanto, \((Q^k)_{ij}\). Al sumar estas contribuciones para todos los pasos
+se obtiene el número esperado de visitas \(N_{ij}\). El término \(Q^0=I\)
+cuenta la presencia inicial cuando \(i=j\).
+
+Al multiplicar la suma hasta \(Q^m\) por \(I-Q\), todos los términos
+intermedios se cancelan y queda \(I-Q^{m+1}\). Como \(Q^{m+1}\) tiende a
+cero por la absorción, resulta
+\[
+N=I+Q+Q^2+\cdots=(I-Q)^{-1}.
+\]
+El \hyperref[sec:orgd80aea3]{anexo del laberinto} desarrolla el cálculo fila a fila.
+
+\textbf{\(N\): número esperado de visitas antes de encontrar comida.}
+
+\begin{center}
+\begin{tabular}{lcccc}
+Desde / visitas a & B & C & D & E\\
+\hline
+B & 3/2 & 3/2 & 1/2 & 1/2\\
+C & 1 & 3 & 1 & 1\\
+D & 1 & 3 & 2 & 1\\
+E & 1/2 & 3/2 & 1/2 & 3/2\\
+\end{tabular}
+\end{center}
+\subsubsection*{Respuestas}
+\label{sec:org2e1d287}
 
 \begin{itemize}
 \item \textbf{(a)} Desde D se entra en C \textbf{3 veces de media}: \(N_{DC}=3\).
-\item \textbf{(b)} La fila de E suma \(1/2+3/2+1/2+3/2=4\) visitas antes de
-la absorción. Se resta la presencia inicial en E porque no es una
-entrada. El resultado es \textbf{3 entradas de media}, sin contar la
-entrada final en A o F.
-\item \textbf{(c)} A solo se alcanza desde B, con probabilidad \(1/2\) cada vez
-que se sale de B. El número de entradas en A solo puede ser 0 o 1,
-así que su media es la probabilidad buscada:
-\(N_{CB}\cdot 1/2=1\cdot 1/2\), es decir, \textbf{50 \%}.
-\item \textbf{(d)} F solo se alcanza desde E, también con probabilidad \(1/2\)
-por visita a E. Desde E, la probabilidad es
-\(N_{EE}\cdot 1/2=(3/2)\cdot(1/2)=3/4\), es decir, \textbf{75 \%}.
-Para este cálculo sí cuenta la visita inicial a E, porque puede
-terminar en una salida directa hacia F.
+\item \textbf{(b)} La fila E suma \(1/2+3/2+1/2+3/2=4\) visitas antes de
+encontrar comida. Se resta la presencia inicial en E, que no es una
+entrada. Quedan \textbf{3 entradas de media}, sin contar la entrada final en A o F.
+\item \textbf{(c)} El trayecto directo \(C\to B\to A\) tiene probabilidad
+\((1/3)(1/2)=1/6\). Antes de tomar ese trayecto se puede volver a C
+pasando por B, D o E, siempre sin encontrar comida. La probabilidad de
+una vuelta es \((1/3)(1/2+1+1/2)=2/3\). Al regresar a C se vuelve a
+tener la misma elección. Así, con cero, una, dos o más vueltas, se obtiene
+\[
+  \frac16+\frac23\frac16+\left(\frac23\right)^2\frac16+\cdots
+  =\frac{1/6}{1-2/3}=\frac12.
+  \]
+El mismo cálculo se puede hacer con \(N\). Para entrar en A en el
+paso \(k+1\), hay que estar en B en el paso \(k\) y tomar la puerta
+hacia A, de probabilidad \(1/2\). Como solo se entra en A una vez, se
+suman esas probabilidades para todos los pasos posibles de entrada:
+\[
+  \sum_{k=0}^{\infty}(Q^k)_{CB}P_{BA}
+  =N_{CB}P_{BA}=1\cdot\tfrac12=\tfrac12\quad\text{(50 \%)}.
+  \]
+Las vueltas ya están incluidas en \(N_{CB}\).
+\item \textbf{(d)} Desde E se llega directamente a F con probabilidad \(1/2\). Si
+el primer paso lleva a C, allí la probabilidad de acabar en F es
+\(1-1/2=1/2\) por (c), ya que se acaba en A o en F. Por tanto,
+\(1/2+(1/2)(1/2)=3/4\) (\textbf{75 \%}). Con la tabla se obtiene lo mismo:
+\(N_{EE}P_{EF}=(3/2)(1/2)=3/4\). Se cuenta la presencia inicial en E
+porque desde ella ya se puede salir a F.
 \end{itemize}
 
 \newpage
 \section*{Ejercicio 9. La barbería}
-\label{sec:org0314ff2}
+\label{sec:org3dd9071}
 
 \subsection*{Enunciado}
-\label{sec:orga76929f}
+\label{sec:orge1370a0}
 
 Un barbero puede cortar el pelo a una persona cada 15 minutos. Trabaja
 solo y no descansa si hay clientes esperando. Para evitar esperas largas,
@@ -304,13 +367,13 @@ después de abrir la barbería?
 aproximada del número de clientes se puede esperar?
 \end{description}
 \subsection*{Resolución}
-\label{sec:org2517f21}
+\label{sec:org30a224a}
 
 Un paso dura 15 minutos. El barbero atiende como máximo a una persona
 por tramo y admite a lo sumo tres en el local: una en el sillón y dos
 en espera.
 \subsubsection*{(a) Matriz de transición}
-\label{sec:org98a36d3}
+\label{sec:org011fa5e}
 
 Se cuentan los clientes al final de cada tramo, después de que termine
 el posible corte y antes de las llegadas del siguiente. Por tanto, los
@@ -344,7 +407,7 @@ Desde / hacia & 0 & 1 & 2\\
 
 \newpage
 \subsubsection*{(b) Distribución a los 30 minutos}
-\label{sec:orgc9613ff}
+\label{sec:org1c8212d}
 
 Al abrir, \(d_0=(0.5,0.5,0)\). En 30 minutos transcurren dos pasos:
 
@@ -358,7 +421,7 @@ Por ejemplo, la primera entrada de \(d_2\) es
 probabilidades de encontrar 0, 1 o 2 clientes son, respectivamente,
 \textbf{38,5 \%, 30,5 \% y 31 \%}.
 \subsubsection*{(c) Distribución a largo plazo}
-\label{sec:orge1564ba}
+\label{sec:orgc43643b}
 
 Desde cualquier estado se puede pasar a 1 y desde 1 se puede pasar a
 cualquiera. Por tanto, \(P^2\) es positiva y la cadena es regular.
@@ -375,18 +438,18 @@ clientes son aproximadamente \textbf{19,0 \%, 28,6 \% y 52,4 \%}.
 
 \clearpage
 \section*{Anexo. Cálculos paso a paso}
-\label{sec:orgca28127}
+\label{sec:org4be5f2c}
 
 Se reproduce la matriz de transición del enunciado antes de cada cálculo
 del ejercicio 2 y se identifica con la letra de su apartado.
 \subsection*{Ejercicio 2. Distribuciones estacionarias}
-\label{sec:org31b621a}
+\label{sec:org42102ae}
 
 Cada columna de \(P\) da una ecuación de llegada en un paso. Se puede
 omitir una de ellas: como las probabilidades suman 1 antes y después
 del paso, si todas las demás se conservan, esa también se conserva.
 \subsubsection*{(c) Dos estados}
-\label{sec:org27459ff}
+\label{sec:orgaaf2205}
 
 \[
 C=\begin{pmatrix}
@@ -403,7 +466,7 @@ x+y &= \tfrac43 y+y=\tfrac73 y=1
        \quad\Longrightarrow\quad y=\tfrac37,\qquad x=\tfrac47.
 \end{align*}
 \subsubsection*{(d) Tres estados}
-\label{sec:org04dca15}
+\label{sec:org2578f7f}
 
 \[
 D=\begin{pmatrix}
@@ -426,7 +489,7 @@ z &= \tfrac4{25},\qquad y=\tfrac34\cdot\tfrac4{25}=\tfrac3{25},
      \qquad x=6\cdot\tfrac3{25}=\tfrac{18}{25}.
 \end{align*}
 \subsubsection*{(g) Tres estados}
-\label{sec:orgd7a0ae4}
+\label{sec:org5b0e501}
 
 \[
 G=\begin{pmatrix}
@@ -448,7 +511,7 @@ z &= \tfrac4{10}y+\tfrac7{10}z
 
 \newpage
 \subsubsection*{(j) Cuatro estados}
-\label{sec:org6d08d51}
+\label{sec:org1ff0158}
 
 \[
 J=\begin{pmatrix}
@@ -472,7 +535,7 @@ y &= \tfrac1{10}x+\tfrac1{10}z=\tfrac7{30}x,\\
 \pi &= \left(\tfrac38,\tfrac7{80},\tfrac12,\tfrac3{80}\right).
 \end{align*}
 \subsection*{Ejercicio 2. Matrices fundamentales}
-\label{sec:org7b3b0f5}
+\label{sec:org0a8346d}
 
 La entrada \(N_{ij}\) es el número esperado de visitas al estado
 transitorio \(j\) si se parte de \(i\). Si \(i=j\), se cuenta la visita inicial.
@@ -481,7 +544,7 @@ las filas y columnas de los estados transitorios. Después se resuelve
 \((I-Q)N=I\). Se escribe \(U,V,W\) para las filas de \(N\) y \(e_i\)
 para la fila \(i\) de la identidad del tamaño correspondiente.
 \subsubsection*{(a) y (b)}
-\label{sec:orge9287b7}
+\label{sec:org953981b}
 
 \[
 A=\begin{pmatrix}
@@ -500,7 +563,7 @@ absorbente. Queda \(Q=(0.8)\), así que \((1-0.8)N=1\) y \(N=(5)\).
 En (b) ambos estados son absorbentes: no hay ecuaciones y \(N\) es de
 tamaño \(0\times 0\).
 \subsubsection*{(f) Estados 1 y 2}
-\label{sec:org3351201}
+\label{sec:org8d0bae0}
 
 Se quitan la fila y la columna 3, que corresponden al estado absorbente:
 \[
@@ -527,7 +590,7 @@ U&=(\tfrac75,\tfrac1{10}),\qquad V=15U-20e_1=(1,\tfrac32).
 
 \newpage
 \subsubsection*{(h) Estados 1, 2 y 4}
-\label{sec:org17f7639}
+\label{sec:org893a7ec}
 
 El estado 3 es absorbente. Al quitar su fila y su columna de \(H\),
 se obtiene el bloque \(Q\), en el orden \((1,2,4)\):
@@ -597,7 +660,7 @@ del estado 1, se esperan \(2/5\) visitas al estado 4 antes de la absorción.
 
 \newpage
 \subsubsection*{(k) Estados 1, 3 y 4}
-\label{sec:org8d9d013}
+\label{sec:org00b987a}
 
 Se quitan la fila y la columna 2, que corresponden al estado absorbente:
 \[
@@ -670,42 +733,51 @@ N=\begin{pmatrix}
 
 \newpage
 \subsection*{Ejercicio 31. Laberinto}
-\label{sec:org78e0370}
-
-Se aplica la misma sustitución a \(N=I+QN\). Se escriben \(U,V,W,T\)
-para las filas de \(N\) correspondientes a B, C, D y E, en ese orden.
-La fila \(e_i\) cuenta una visita inicial a la habitación de partida:
-
-\begin{align*}
-U&=e_1+\tfrac12 V, & V&=e_2+\tfrac13(U+W+T),\\
-W&=e_3+V,          & T&=e_4+\tfrac12 V.
-\end{align*}
-
-Se sustituyen \(U,W,T\) en la ecuación de \(V\) y se despeja esa fila:
+\label{sec:orgd80aea3}
+Se calcula \(N\) a partir de \((I-Q)N=I\), que se puede escribir como
+\(N=I+QN\). Se llama \(V_B,V_C,V_D,V_E\) a las filas de \(N\) y
+\(e_B,e_C,e_D,e_E\) a las filas de \(I\), en el orden B, C, D y E. Por
+ejemplo, \(e_B=(1,0,0,0)\) cuenta una visita inicial a B. En cada fila se
+suma a esa visita lo que se espera visitar tras el primer paso, ponderado
+por las probabilidades de \(Q\). Así, desde B solo se añaden las visitas
+que siguen al paso hacia C, de probabilidad \(1/2\): si se va a A no se
+visita ninguna habitación transitoria más. El sistema es
 
 \begin{align*}
-V &= e_2+\tfrac13(e_1+e_3+e_4+2V),\\
-V &= e_1+3e_2+e_3+e_4=(1,3,1,1),\\
-U &= (\tfrac32,\tfrac32,\tfrac12,\tfrac12),\qquad W=(1,3,2,1),\\
-T &= (\tfrac12,\tfrac32,\tfrac12,\tfrac32).
+V_B &= e_B+\tfrac12 V_C,\qquad & V_C &= e_C+\tfrac13(V_B+V_D+V_E),\\
+V_D &= e_D+V_C, & V_E &= e_E+\tfrac12 V_C.
 \end{align*}
 
-Con estas filas se obtienen las cuatro respuestas. En (b) se resta la
-visita inicial; en (c) y (d) se multiplica por la probabilidad de tomar
-la puerta hacia la comida:
+Las filas B, D y E ya están despejadas en función de \(V_C\). Al
+sustituirlas en la ecuación de C, los coeficientes de \(V_C\) dentro
+del paréntesis suman \(1/2+1+1/2=2\):
 
 \begin{align*}
-\text{(a)}\quad N_{DC}&=3,\\
-\text{(b)}\quad \sum_{j\in\{B,C,D,E\}}N_{Ej}-1
-  &= \tfrac12+\tfrac32+\tfrac12+\tfrac32-1=3,\\
-\text{(c)}\quad \Pr(\text{A desde C})&=N_{CB}\cdot\tfrac12=\tfrac12,\\
-\text{(d)}\quad \Pr(\text{F desde E})&=N_{EE}\cdot\tfrac12=\tfrac34.
+V_C &= e_C+\tfrac13\bigl((e_B+\tfrac12 V_C)+(e_D+V_C)
+      +(e_E+\tfrac12 V_C)\bigr)\\
+    &= e_C+\tfrac13(e_B+e_D+e_E)+\tfrac23 V_C,\\
+\tfrac13 V_C &= e_C+\tfrac13(e_B+e_D+e_E),\\
+V_C &= e_B+3e_C+e_D+e_E=(1,3,1,1).
 \end{align*}
+
+Se sustituye ahora este vector en las otras tres ecuaciones:
+
+\begin{align*}
+V_B &= (1,0,0,0)+\tfrac12(1,3,1,1)
+      =(\tfrac32,\tfrac32,\tfrac12,\tfrac12),\\
+V_D &= (0,0,1,0)+(1,3,1,1)=(1,3,2,1),\\
+V_E &= (0,0,0,1)+\tfrac12(1,3,1,1)
+      =(\tfrac12,\tfrac32,\tfrac12,\tfrac32).
+\end{align*}
+
+En la tabla de \(N\) se colocan estas cuatro filas en el orden B, C, D y E.
+
+\newpage
 \subsection*{Ejercicio 9. Barbería}
-\label{sec:orgd10b914}
+\label{sec:org130c69b}
 
 \subsubsection*{Distribución tras dos pasos}
-\label{sec:org506dd43}
+\label{sec:org148b9e2}
 
 Cada componente se obtiene multiplicando la distribución anterior por
 una columna de \(P\). En el orden de estados \((0,1,2)\), los dos
@@ -724,7 +796,7 @@ d_2&=\bigl(
 &=(0.385,0.305,0.310).
 \end{align*}
 \subsubsection*{Distribución estacionaria}
-\label{sec:org39cfd59}
+\label{sec:org83495ba}
 
 Se escribe \(\pi=(x_0,x_1,x_2)\). Se toman las columnas 0 y 2 y se
 expresan \(x_1\) y \(x_2\) en función de \(x_0\):

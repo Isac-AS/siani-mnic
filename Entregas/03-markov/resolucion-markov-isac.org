@@ -167,45 +167,105 @@ A---B---C---E---F
 
 ** Resolución
 
-Cada habitación es un estado y atravesar una puerta es un paso. A y
-F son absorbentes porque contienen comida. Desde B hay dos salidas
-(A y C); desde C, tres (B, D y E); desde D, una (C); y desde E, dos
-(C y F).
+*** De las puertas a la matriz de transición
 
-En el orden \((B,C,D,E)\), las transiciones entre habitaciones sin
-comida y el resultado de resolver \((I-Q)N=I\) son:
+Se parte de la matriz completa \(P\), de tamaño \(6\times 6\): la fila
+indica la habitación actual y la columna, la siguiente. Desde B y E
+hay dos puertas por las que salir (cada una con probabilidad \(1/2\));
+desde C hay tres (\(1/3\) cada una) y desde D solo se puede ir a C.
 
-*Q: probabilidades de transición entre habitaciones sin comida.*
-|   0 | 1/2 |   0 |   0 |
-| 1/3 |   0 | 1/3 | 1/3 |
-|   0 |   1 |   0 |   0 |
-|   0 | 1/2 |   0 |   0 |
+*\(P\): probabilidades de transición en un paso.* Cada fila suma 1.
 
-*N: visitas esperadas. Las filas indican la habitación inicial.*
-| 3/2 | 3/2 | 1/2 | 1/2 |
-|   1 |   3 |   1 |   1 |
-|   1 |   3 |   2 |   1 |
-| 1/2 | 3/2 | 1/2 | 3/2 |
+#+ATTR_LATEX: :align lcccccc
+| Desde / hacia | A   | B   | C   | D   | E   | F   |
+|---------------+-----+-----+-----+-----+-----+-----|
+| A             |   1 |   0 |   0 |   0 |   0 |   0 |
+| B             | 1/2 |   0 | 1/2 |   0 |   0 |   0 |
+| C             |   0 | 1/3 |   0 | 1/3 | 1/3 |   0 |
+| D             |   0 |   0 |   1 |   0 |   0 |   0 |
+| E             |   0 |   0 | 1/2 |   0 |   0 | 1/2 |
+| F             |   0 |   0 |   0 |   0 |   0 |   1 |
 
-Por ejemplo, si \(v_i\) es el número esperado de visitas a C al
-empezar en \(i\), el primer paso da \(v_B=v_E=v_C/2\) y
-\(v_D=v_C\). Al empezar en C se cuenta la visita inicial:
-\(v_C=1+(v_B+v_D+v_E)/3=1+2v_C/3\). De ahí sale la columna de C.
+A y F son *absorbentes*: tienen un 1 en la diagonal porque, una vez
+allí, la rata no sale. La cadena es absorbente porque desde B se llega
+a A, desde E a F y desde C o D se puede llegar a B. Desde cualquiera
+de las cuatro habitaciones sin comida hay al menos una probabilidad
+\(1/6\) de llegar a la comida en tres pasos o menos. La probabilidad
+de seguir sin comida tras \(m\) bloques de tres pasos es, como máximo,
+\((5/6)^m\), que tiende a cero.
+
+*\(Q\): probabilidades de transición entre estados transitorios.*
+Se toma el bloque de \(P\) con filas y columnas B, C, D y E, sin
+repartir de nuevo las probabilidades. La fila B suma \(1/2\) porque
+el otro \(1/2\) corresponde a la salida hacia A. En E ocurre lo mismo con F.
+
+#+ATTR_LATEX: :align lcccc
+| Desde / hacia | B   | C   | D   | E   |
+|---------------+-----+-----+-----+-----|
+| B             |   0 | 1/2 |   0 |   0 |
+| C             | 1/3 |   0 | 1/3 | 1/3 |
+| D             |   0 |   1 |   0 |   0 |
+| E             |   0 | 1/2 |   0 |   0 |
+
+\newpage
+*** De las probabilidades a las visitas esperadas
+
+Si se parte de \(i\), \((Q^k)_{ij}\) es la probabilidad de estar en la
+habitación transitoria \(j\) al cabo de \(k\) pasos: los recorridos que
+acaban allí no han pasado por A ni F. En el paso \(k\) se cuenta una
+visita si se está en \(j\) y cero si no. Su contribución media es, por
+tanto, \((Q^k)_{ij}\). Al sumar estas contribuciones para todos los pasos
+se obtiene el número esperado de visitas \(N_{ij}\). El término \(Q^0=I\)
+cuenta la presencia inicial cuando \(i=j\).
+
+Al multiplicar la suma hasta \(Q^m\) por \(I-Q\), todos los términos
+intermedios se cancelan y queda \(I-Q^{m+1}\). Como \(Q^{m+1}\) tiende a
+cero por la absorción, resulta
+\[
+N=I+Q+Q^2+\cdots=(I-Q)^{-1}.
+\]
+El [[#anexo-laberinto][anexo del laberinto]] desarrolla el cálculo fila a fila.
+
+*\(N\): número esperado de visitas antes de encontrar comida.*
+
+#+ATTR_LATEX: :align lcccc
+| Desde / visitas a | B   | C   | D   | E   |
+|-------------------+-----+-----+-----+-----|
+| B                 | 3/2 | 3/2 | 1/2 | 1/2 |
+| C                 |   1 |   3 |   1 |   1 |
+| D                 |   1 |   3 |   2 |   1 |
+| E                 | 1/2 | 3/2 | 1/2 | 3/2 |
+
+*** Respuestas
 
 - *(a)* Desde D se entra en C *3 veces de media*: \(N_{DC}=3\).
-- *(b)* La fila de E suma \(1/2+3/2+1/2+3/2=4\) visitas antes de
-  la absorción. Se resta la presencia inicial en E porque no es una
-  entrada. El resultado es *3 entradas de media*, sin contar la
-  entrada final en A o F.
-- *(c)* A solo se alcanza desde B, con probabilidad \(1/2\) cada vez
-  que se sale de B. El número de entradas en A solo puede ser 0 o 1,
-  así que su media es la probabilidad buscada:
-  \(N_{CB}\cdot 1/2=1\cdot 1/2\), es decir, *50 %*.
-- *(d)* F solo se alcanza desde E, también con probabilidad \(1/2\)
-  por visita a E. Desde E, la probabilidad es
-  \(N_{EE}\cdot 1/2=(3/2)\cdot(1/2)=3/4\), es decir, *75 %*.
-  Para este cálculo sí cuenta la visita inicial a E, porque puede
-  terminar en una salida directa hacia F.
+- *(b)* La fila E suma \(1/2+3/2+1/2+3/2=4\) visitas antes de
+  encontrar comida. Se resta la presencia inicial en E, que no es una
+  entrada. Quedan *3 entradas de media*, sin contar la entrada final en A o F.
+- *(c)* El trayecto directo \(C\to B\to A\) tiene probabilidad
+  \((1/3)(1/2)=1/6\). Antes de tomar ese trayecto se puede volver a C
+  pasando por B, D o E, siempre sin encontrar comida. La probabilidad de
+  una vuelta es \((1/3)(1/2+1+1/2)=2/3\). Al regresar a C se vuelve a
+  tener la misma elección. Así, con cero, una, dos o más vueltas, se obtiene
+  \[
+  \frac16+\frac23\frac16+\left(\frac23\right)^2\frac16+\cdots
+  =\frac{1/6}{1-2/3}=\frac12.
+  \]
+  El mismo cálculo se puede hacer con \(N\). Para entrar en A en el
+  paso \(k+1\), hay que estar en B en el paso \(k\) y tomar la puerta
+  hacia A, de probabilidad \(1/2\). Como solo se entra en A una vez, se
+  suman esas probabilidades para todos los pasos posibles de entrada:
+  \[
+  \sum_{k=0}^{\infty}(Q^k)_{CB}P_{BA}
+  =N_{CB}P_{BA}=1\cdot\tfrac12=\tfrac12\quad\text{(50 \%)}.
+  \]
+  Las vueltas ya están incluidas en \(N_{CB}\).
+- *(d)* Desde E se llega directamente a F con probabilidad \(1/2\). Si
+  el primer paso lleva a C, allí la probabilidad de acabar en F es
+  \(1-1/2=1/2\) por (c), ya que se acaba en A o en F. Por tanto,
+  \(1/2+(1/2)(1/2)=3/4\) (*75 %*). Con la tabla se obtiene lo mismo:
+  \(N_{EE}P_{EF}=(3/2)(1/2)=3/4\). Se cuenta la presencia inicial en E
+  porque desde ella ya se puede salir a F.
 
 \newpage
 * Ejercicio 9. La barbería
@@ -594,37 +654,49 @@ N=\begin{pmatrix}
 
 \newpage
 ** Ejercicio 31. Laberinto
+:PROPERTIES:
+:CUSTOM_ID: anexo-laberinto
+:END:
 
-Se aplica la misma sustitución a \(N=I+QN\). Se escriben \(U,V,W,T\)
-para las filas de \(N\) correspondientes a B, C, D y E, en ese orden.
-La fila \(e_i\) cuenta una visita inicial a la habitación de partida:
-
-\begin{align*}
-U&=e_1+\tfrac12 V, & V&=e_2+\tfrac13(U+W+T),\\
-W&=e_3+V,          & T&=e_4+\tfrac12 V.
-\end{align*}
-
-Se sustituyen \(U,W,T\) en la ecuación de \(V\) y se despeja esa fila:
-
-\begin{align*}
-V &= e_2+\tfrac13(e_1+e_3+e_4+2V),\\
-V &= e_1+3e_2+e_3+e_4=(1,3,1,1),\\
-U &= (\tfrac32,\tfrac32,\tfrac12,\tfrac12),\qquad W=(1,3,2,1),\\
-T &= (\tfrac12,\tfrac32,\tfrac12,\tfrac32).
-\end{align*}
-
-Con estas filas se obtienen las cuatro respuestas. En (b) se resta la
-visita inicial; en (c) y (d) se multiplica por la probabilidad de tomar
-la puerta hacia la comida:
+Se calcula \(N\) a partir de \((I-Q)N=I\), que se puede escribir como
+\(N=I+QN\). Se llama \(V_B,V_C,V_D,V_E\) a las filas de \(N\) y
+\(e_B,e_C,e_D,e_E\) a las filas de \(I\), en el orden B, C, D y E. Por
+ejemplo, \(e_B=(1,0,0,0)\) cuenta una visita inicial a B. En cada fila se
+suma a esa visita lo que se espera visitar tras el primer paso, ponderado
+por las probabilidades de \(Q\). Así, desde B solo se añaden las visitas
+que siguen al paso hacia C, de probabilidad \(1/2\): si se va a A no se
+visita ninguna habitación transitoria más. El sistema es
 
 \begin{align*}
-\text{(a)}\quad N_{DC}&=3,\\
-\text{(b)}\quad \sum_{j\in\{B,C,D,E\}}N_{Ej}-1
-  &= \tfrac12+\tfrac32+\tfrac12+\tfrac32-1=3,\\
-\text{(c)}\quad \Pr(\text{A desde C})&=N_{CB}\cdot\tfrac12=\tfrac12,\\
-\text{(d)}\quad \Pr(\text{F desde E})&=N_{EE}\cdot\tfrac12=\tfrac34.
+V_B &= e_B+\tfrac12 V_C,\qquad & V_C &= e_C+\tfrac13(V_B+V_D+V_E),\\
+V_D &= e_D+V_C, & V_E &= e_E+\tfrac12 V_C.
 \end{align*}
 
+Las filas B, D y E ya están despejadas en función de \(V_C\). Al
+sustituirlas en la ecuación de C, los coeficientes de \(V_C\) dentro
+del paréntesis suman \(1/2+1+1/2=2\):
+
+\begin{align*}
+V_C &= e_C+\tfrac13\bigl((e_B+\tfrac12 V_C)+(e_D+V_C)
+      +(e_E+\tfrac12 V_C)\bigr)\\
+    &= e_C+\tfrac13(e_B+e_D+e_E)+\tfrac23 V_C,\\
+\tfrac13 V_C &= e_C+\tfrac13(e_B+e_D+e_E),\\
+V_C &= e_B+3e_C+e_D+e_E=(1,3,1,1).
+\end{align*}
+
+Se sustituye ahora este vector en las otras tres ecuaciones:
+
+\begin{align*}
+V_B &= (1,0,0,0)+\tfrac12(1,3,1,1)
+      =(\tfrac32,\tfrac32,\tfrac12,\tfrac12),\\
+V_D &= (0,0,1,0)+(1,3,1,1)=(1,3,2,1),\\
+V_E &= (0,0,0,1)+\tfrac12(1,3,1,1)
+      =(\tfrac12,\tfrac32,\tfrac12,\tfrac32).
+\end{align*}
+
+En la tabla de \(N\) se colocan estas cuatro filas en el orden B, C, D y E.
+
+\newpage
 ** Ejercicio 9. Barbería
 
 *** Distribución tras dos pasos
