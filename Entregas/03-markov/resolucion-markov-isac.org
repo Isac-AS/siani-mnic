@@ -224,7 +224,7 @@ cero por la absorción, resulta
 \[
 N=I+Q+Q^2+\cdots=(I-Q)^{-1}.
 \]
-El [[#anexo-laberinto][anexo del laberinto]] desarrolla el cálculo fila a fila.
+El @@latex:\hyperlink{anexo-laberinto}{@@anexo del laberinto@@latex:}@@ desarrolla el cálculo fila a fila.
 
 *\(N\): número esperado de visitas antes de encontrar comida.*
 
@@ -653,10 +653,8 @@ N=\begin{pmatrix}
 \]
 
 \newpage
+#+LATEX: \hypertarget{anexo-laberinto}{}
 ** Ejercicio 31. Laberinto
-:PROPERTIES:
-:CUSTOM_ID: anexo-laberinto
-:END:
 
 Se calcula \(N\) a partir de \((I-Q)N=I\), que se puede escribir como
 \(N=I+QN\). Se llama \(V_B,V_C,V_D,V_E\) a las filas de \(N\) y
