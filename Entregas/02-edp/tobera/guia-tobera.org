@@ -2,13 +2,14 @@
 #+LANGUAGE: es
 #+OPTIONS: toc:2 num:t date:nil
 #+LATEX_CLASS_OPTIONS: [a4paper,11pt]
-#+LATEX_COMPILER: lualatex
 #+LATEX_HEADER: \usepackage[hmargin=24mm,vmargin=21mm]{geometry}
 #+LATEX_HEADER: \usepackage{microtype}
 #+LATEX_HEADER: \usepackage{babel}
 #+LATEX_HEADER: \babelprovide[import,main]{spanish}
 #+LATEX_HEADER: \author{}
 #+PROPERTY: header-args :eval never
+
+\newpage
 
 Esta guía sigue las 285 líneas de [[file:tobera.edp][tobera.edp]]. Agrupa declaraciones y
 expresiones que se leen juntas, y omite las líneas en blanco y las

@@ -1,14 +1,16 @@
-% Created 2026-12-17 Thu 19:42
-% Intended LaTeX compiler: lualatex
+% Created 2026-12-19 Sat 12:41
+% Intended LaTeX compiler: pdflatex
 \documentclass[a4paper,11pt]{article}
 
-\usepackage{amsmath}
-\usepackage{fontspec}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
 \usepackage{graphicx}
 \usepackage{longtable}
 \usepackage{wrapfig}
 \usepackage{rotating}
 \usepackage[normalem]{ulem}
+\usepackage{amsmath}
+\usepackage{amssymb}
 \usepackage{capt-of}
 \usepackage{hyperref}
 \usepackage[hmargin=24mm,vmargin=21mm]{geometry}
@@ -31,13 +33,15 @@
 \setcounter{tocdepth}{2}
 \tableofcontents
 
+\newpage
+
 Esta guía sigue las 285 líneas de \href{tobera.edp}{tobera.edp}. Agrupa declaraciones y
 expresiones que se leen juntas, y omite las líneas en blanco y las
 llaves de cierre. Los bloques reproducen fragmentos de FreeFem++; se
 marcan como \texttt{c++} para resaltar la sintaxis. La \href{memoria-tobera.org}{memoria} reúne el
 enunciado, las hipótesis, los resultados y la forma de reproducirlos.
 \section{Qué se calcula}
-\label{sec:org0ea419d}
+\label{sec:org7fd4909}
 
 \begin{enumerate}
 \item La velocidad estacionaria del aire, \(\mathbf U=(u,v)\), y su
@@ -54,7 +58,7 @@ flujo. Es la organización que aparece en \href{../../../02-edp/04-fluidos-navie
 (líneas 32–34)}. La diferencia principal es cómo se obtiene el flujo:
 aquí se resuelve directamente el problema estacionario.
 \section{Preparación y geometría (1–19)}
-\label{sec:org7261f4b}
+\label{sec:orge8f53a0}
 
 \begin{itemize}
 \item \textbf{1–3:} comentarios de ejecución. Los resultados se escriben en el
@@ -103,10 +107,10 @@ sirven igualmente para identificar entrada, salida y paredes. La
 parábola es la misma idea que en \href{../../../02-edp/04-fluidos-navier-stokes/ventilacion-y-transporte/transporte-con-reaccion-y-derivada-total.edp}{ventilación (70–78)}: allí la boca va
 de \(y=0\) a \(y=4\), aquí de \(-0{,}5\) a \(0{,}5\).
 \section{Flujo estacionario (21–115)}
-\label{sec:org4071960}
+\label{sec:org6fa563a}
 
 \subsection{Ecuaciones y forma débil}
-\label{sec:orgae114f3}
+\label{sec:org4644ddf}
 
 Las ecuaciones de Navier–Stokes estacionarias e incompresibles que se
 discretizan son
@@ -131,7 +135,7 @@ la igualdad para cada función de la base genera las filas de la
 matriz. Los términos de borde se combinan con los de presión y con las
 condiciones del contorno.
 \subsection{Elementos finitos y Taylor–Hood (21–29)}
-\label{sec:orgd9dcd94}
+\label{sec:org8d03271}
 
 \begin{verbatim}
 fespace Vh(Th,P2); fespace Qh(Th,P1); Vh u=0,v=0,w,z,uo,vo; Qh p=0,q;
@@ -168,7 +172,7 @@ mallas triangulares adecuadas. Resolver \(\int_\Omega
 q\,\nabla\cdot\mathbf U=0\) para todas las pruebas discretas \(q\) no
 obliga a que la divergencia sea cero punto a punto.
 \subsection{Stokes, condición de salida y Newton (31–81)}
-\label{sec:org5405bf8}
+\label{sec:org54dde71}
 
 \begin{itemize}
 \item \textbf{31–52:} se define \texttt{limitarDifusion}, pero no se ejecuta en este
@@ -192,7 +196,7 @@ borde, se impone la condición natural \(\nu\partial_n\mathbf
 la boca.
 \end{itemize}
 \subsubsection{Qué hace el método de Newton}
-\label{sec:org7396728}
+\label{sec:org51454b3}
 
 Para resolver \(F(x)=0\), Newton sustituye temporalmente una curva por
 su tangente en la estimación \(x_o\): \(F(x)\approx
@@ -251,7 +255,7 @@ y las paredes sin deslizamiento, pero usa un sistema mixto
 velocidad-presión estacionario. \texttt{convect} aparecerá en el transporte,
 no en este cálculo de flujo.
 \subsection{Diagnósticos y perfiles (83–115)}
-\label{sec:org66c45cd}
+\label{sec:org2de88a1}
 
 \begin{itemize}
 \item \textbf{83–85:} \texttt{qIn} y \texttt{qOut} integran \(\mathbf U\cdot\mathbf n\) en las
@@ -273,10 +277,10 @@ malla.
 transporte.
 \end{itemize}
 \section{Un mismo esquema para temperatura y concentración (117–176)}
-\label{sec:org7063b31}
+\label{sec:org6f92aff}
 
 \subsection{Qué significa cada término}
-\label{sec:org5ceca7b}
+\label{sec:org1aafdee}
 
 Ambos problemas se escriben como \[ \partial_t f+\mathbf U\cdot\nabla
 f=D_f\Delta f-r_f f.  \] La \emph{advección} lleva el campo con el aire, la
@@ -299,7 +303,7 @@ miembro. El intercambio es de borde; es distinto de la advección
 \(\mathbf U\cdot\nabla f\), que ocurre en el interior. El contaminante
 sale arrastrado por el aire, sin aporte difusivo impuesto en la boca.
 \subsection{Parámetros e inicialización (117–168)}
-\label{sec:orgcdc7438}
+\label{sec:orgcf1bf59}
 
 \begin{itemize}
 \item \textbf{117–123:} se declaran \(\rho\), \(c_p\), conductividad \texttt{k},
@@ -332,7 +336,7 @@ solicitados para las figuras.
 serie TSV del caso.
 \end{itemize}
 \subsection{De la ecuación a las matrices (169–176)}
-\label{sec:org791fc37}
+\label{sec:org5c211af}
 
 Se llama \(f^*\) al campo anterior transportado a los puntos de
 llegada. El método aproxima la derivada siguiendo el aire por
@@ -379,10 +383,10 @@ la entrada limpia se reconocen en
 \href{../../../02-edp/04-fluidos-navier-stokes/ventilacion-y-transporte/transporte-con-reaccion-y-derivada-total.edp}{ventilación
 con reacción (108–113)}.
 \section{Bucle de los dos transportes (178–271)}
-\label{sec:orgbed3391}
+\label{sec:org1fda6f2}
 
 \subsection{Preparar la malla y el sistema (178–205)}
-\label{sec:org038556f}
+\label{sec:orgebe15c2}
 
 \begin{itemize}
 \item \textbf{178–182:} si la malla es nueva se comprueba su tamaño. Se
@@ -410,7 +414,7 @@ demás. Se preparan los vectores y se calcula el segundo miembro de
 borde. Las matrices se reutilizan hasta que cambie la malla.
 \end{itemize}
 \subsubsection{Por qué se corrige la difusión del vertido (31–52, 194–195)}
-\label{sec:orgce3291f}
+\label{sec:org15e4be0}
 
 En la matriz \texttt{K}, una entrada \(K_{ij}\) mide el acoplamiento difusivo
 de dos funciones de base. Si las entradas fuera de la diagonal son no
@@ -437,7 +441,7 @@ y el programa comprueba sus valores durante la ejecución. No garantiza
 conservación exacta de masa del esquema completo: el transporte por
 características y el cambio de malla interpolan el campo.
 \subsection{Diagnósticos, instantáneas y parada (206–246)}
-\label{sec:org91a5425}
+\label{sec:org8405fcd}
 
 \begin{itemize}
 \item \textbf{206–208:} se calcula el pico en unidades físicas y se verifica que
@@ -465,7 +469,7 @@ inicial del vertido. Sin parada normal, se comprueba que no se haya
 agotado el horizonte de seguridad.
 \end{itemize}
 \subsection{Seguir las características y avanzar (248–258)}
-\label{sec:org1d65e95}
+\label{sec:org05c3b21}
 
 Una \emph{característica} es la trayectoria de una partícula transportada
 por la velocidad: \(\dot{\mathbf X}=\mathbf U(\mathbf X)\). Por la
@@ -501,7 +505,7 @@ La línea de \texttt{convect} es la misma idea que \href{../../../02-edp/04-flui
 evaluación, la matriz de masa y la resolución, y calcula el paso según
 la malla en lugar de fijarlo de antemano.
 \subsection{Adaptar la malla al frente (260–271)}
-\label{sec:org446eb0b}
+\label{sec:orgcb25e8f}
 
 \begin{itemize}
 \item \textbf{260–264:} en el vertido, aproximadamente cada 0,15 s se crea un
@@ -526,7 +530,7 @@ En \href{../../../02-edp/03-adaptacion-de-mallas/conduccion-conveccion-con-malla
 problema estacionario; aquí se adapta para seguir un frente
 transitorio y se continúa desde el campo interpolado.
 \section{Cierre de la simulación (272–285)}
-\label{sec:org29a8c1a}
+\label{sec:orgad38e67}
 
 \begin{itemize}
 \item \textbf{272–274:} para el calor se imprime el cambio máximo desde

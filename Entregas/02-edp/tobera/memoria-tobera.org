@@ -76,12 +76,12 @@ El caudal integrado es de \(2\,\mathrm{m^2/s}\) en ambas bocas. El programa comp
 [[file:figuras/velocidad.png]]
 
 | \(x\) (m) | \(u(x,0)\) (m/s) | \(v(x,0)\) (m/s) |
-|-------------+-------------------+-------------------|
-|        0,00 |              3,00 |              0,00 |
-|        0,50 |              3,61 |              0,00 |
-|        1,00 |              5,21 |              0,00 |
-|        1,50 |              4,96 |              0,00 |
-|        2,00 |              4,31 |              0,00 |
+|-----------+------------------+------------------|
+| 0,00      | 3,00             | 0,00             |
+| 0,50      | 3,61             | 0,00             |
+| 1,00      | 5,21             | 0,00             |
+| 1,50      | 4,96             | 0,00             |
+| 2,00      | 4,31             | 0,00             |
 
 Se compararon ambas componentes en 405 puntos de cinco secciones (81 por sección). Los cambios máximos de \(u\) entre las mallas \(64\times32\) y \(96\times48\), y entre \(96\times48\) y \(128\times64\), fueron 0,00234 y 0,00092 m/s. Para \(v\) fueron 0,00047 y 0,00015 m/s. La divergencia RMS bajó de 0,0415 a 0,0221 y 0,0142 \(\mathrm{s^{-1}}\). Así se apoya la presentación a dos decimales en los perfiles comprobados para este modelo, aunque no hay una cota global del error ni divergencia puntual nula.
 
@@ -146,13 +146,21 @@ gnuplot "$origen/evolucion.gp"
 
 El modo gráfico guarda los campos y la malla inicial adaptada en EPS. Para abrir las instantáneas de la ejecución en el visor se puede usar =ffglut capturas.ffglut=.
 
-* Referencias y uso de IA
+* Uso de IA
+Se utilizó un asistente de IA para:
+1. Asistir con parte de la elaboración del código y validarlo.
+2. Explicar las matemáticas detrás de los cálculos.
+3. Proveer información sobre FreeFem++. Tanto a nivel de
+   funcionamiento como implementación. Por ejemplo, consultas como:
+   - /¿Qué hace FreeFem++ internamente cuando se le pide que haga un
+     ~solve~ en el primer ejercicio?/
+   - /Al declarar un espacio de elementos finitos como ~fespace
+     Vh(Th,P2)~, ¿queda Vh declarado como un tipo, y si es así, qué
+     funcionalidades tiene?/ En este caso en particular, la respuesta
+     resultó de especial utilidad y la aproveché para hacer unos ~plots~
+     sobre algunas de las variables.
+4. Ayudar a entender e interpretar algunos resultados, aunque la
+   verdad es que estaban bastante claros.
+5. Revisar este documento a nivel ortográfico y validar las
+   expresiones Latex.
 
-- [[file:enunciado-tobera.docx][Enunciado de la tobera]] y [[file:../enunciado-entrega.org][enunciado general de la entrega]].
-- [[file:../../../02-edp/04-fluidos-navier-stokes/flujo-en-canal/canal-flujo.edp][Flujo en canal]]: etiquetas de contorno y condición de no deslizamiento; se sustituye la proyección de presión del ejemplo por el problema mixto estacionario.
-- [[file:../../../02-edp/04-fluidos-navier-stokes/ventilacion-y-transporte/transporte-con-reaccion-y-derivada-total.edp][Ventilación y transporte con reacción]]: perfil parabólico, cálculo previo del flujo y uso de =convect= con reacción implícita.
-- [[file:../../../02-edp/01-calor-y-conduccion/conveccion-en-el-contorno/conveccion-transitoria.edp][Convección transitoria en el contorno]]: término bilineal y término de fuente de Robin.
-- [[file:../../../02-edp/03-adaptacion-de-mallas/conduccion-conveccion-con-malla-adaptativa.edp][Conducción con malla adaptativa]]: uso de =adaptmesh= y tope =nbvx=.
-- La versión térmica anterior del repositorio (commit =f133959=) sirvió para contrastar la transformación de la malla y el uso de propiedades de mezcla efectivas; el presente cálculo integra también los apartados de flujo y vertido.
-
-Se utilizó un asistente de IA para contrastar la geometría del enunciado, seleccionar los ejemplos de clase, derivar la forma débil de los escalares, proponer la interpretación operativa del cero de concentración, elaborar el código, ejecutar las comprobaciones y redactar este borrador. Los parámetros efectivos, las condiciones no fijadas en el enunciado y el umbral de limpieza son hipótesis explícitas del modelo.
