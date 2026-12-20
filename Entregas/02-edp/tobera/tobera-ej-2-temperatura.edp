@@ -119,11 +119,21 @@ real tmax=getARGV("-tmax",12.);
 real cfl=getARGV("-cfl",0.9);
 assert(tmax>0. && cfl>0. && cfl<=0.9);
 
-// Interpolar la velocidad de P2 a P1 para calcular la advección.
+// ==============================
+// Espacio P1 para la temperatura
+// ==============================
+// Se reutiliza Th: un valor de temperatura en cada vértice, con interpolación
+// lineal en cada triángulo. Se interpola también la velocidad de P2 a P1
+// para la advección. El campo ux, uy se mantiene fijo durante todo el cálculo.
 fespace Sh(Th,P1);
 Sh ux=u, uy=v;
 
-// Se usa la altura menor de cada triángulo: dos veces su área / lado mayor.
+// ==============================
+// Paso de tiempo (criterio CFL)
+// ==============================
+// En cada triángulo se estima una tasa vmax/h, con la rapidez máxima en
+// sus vértices y la altura menor h = 2*área/lado mayor. Se toma la mayor tasa
+// para que dt*tasaCfl no supere el número de Courant fijado en cfl.
 fespace P0h(Th,P0);
 P0h ladoMayor=hTriangle;
 Sh rapidez=sqrt(ux*ux+uy*uy);
@@ -134,18 +144,38 @@ for(int k=0;k<Th.nt;++k){
     tasaCfl=max(tasaCfl,vmax*ladoMayor[][k]/(2.*Th[k].area));
 }
 assert(tasaCfl>0.);
+// Redondear el número de pasos hacia arriba y ajustar dt para llegar a tmax.
 int pasos=ceil(tmax*tasaCfl/cfl);
 real dt=tmax/pasos;
 
-// Aire: difusión térmica molecular más la mezcla efectiva del modelo de flujo.
+// ==============================
+// Propiedades térmicas del aire
+// ==============================
+// rho: densidad, cp: calor específico, kAire: conductividad, hc: coeficiente
+// de intercambio con el exterior. alfa suma la difusión molecular y la
+// difusión efectiva debida a la mezcla del aire.
 real rho=1.1769, cp=1007.3, kAire=0.02624, hc=10.;
 real alfa=kAire/(rho*cp)+(0.03-1.6e-5)/0.85;
 real Tin=15., Text=25., Tini=20.; // El enunciado no fija la temperatura inicial.
 real robin=hc/(rho*cp);
 
-// Se calcula theta=T-Tin: cero en la entrada (4). Las paredes son aislantes.
-// En la salida (2), Robin aporta calor en proporción a Text-T.
+// ==============================
+// Temperatura inicial y contorno
+// ==============================
+// Se calcula theta=T-Tin. Los nodos se inicializan a 20 °C salvo en la
+// entrada (4), donde se imponen 15 °C (theta=0) e interior vale 0.
+// En las paredes (1 y 3) no hay flujo de calor por difusión. En la salida (2)
+// se intercambia calor con el exterior a 25 °C: es la condición de Robin.
 Sh interior=(x>1.e-10), theta=(Tini-Tin)*interior, anterior, pie, T;
+
+// ==============================
+// Forma débil del paso térmico
+// ==============================
+// B reúne los términos del campo nuevo: masa dividida por dt, difusión,
+// parte de Robin que depende de theta y temperatura fijada en la entrada.
+// M multiplica la temperatura transportada desde el paso anterior. El vector
+// exterior aporta la parte de Robin que depende de la temperatura exterior.
+// Las cuadraturas lump evalúan los productos en los vértices.
 varf masa(f,g)=int2d(Th,qft=qf1pTlump)(f*g/dt);
 varf sistema(f,g)=int2d(Th,qft=qf1pTlump)(f*g/dt)
     + int2d(Th)(alfa*(dx(f)*dx(g)+dy(f)*dy(g)))
@@ -155,23 +185,38 @@ varf ambiente(f,g)=int1d(Th,2,qfe=qf1pElump)(robin*(Text-Tin)*g);
 matrix M=masa(Sh,Sh), B=sistema(Sh,Sh,solver=UMFPACK,tgv=-1);
 real[int] exterior=ambiente(0,Sh), rhs(Sh.ndof);
 
+// ==============================
+// Preparación de las salidas
+// ==============================
+// La serie incluye extremos nodales y medias sobre el dominio y la boca de
+// salida. Se usan los mismos niveles de color para comparar los instantes.
 ofstream serie("tobera-ej-2-temperatura.tsv");
 serie.precision(12);
 serie<<"t_s\tdt_s\tCourant\tmin_C\tmax_C\tmedia_C\tmedia_salida_C"<<endl;
 real area=int2d(Th)(1.), alturaSalida=int1d(Th,2)(1.);
 real[int] niveles=15.:0.25:25.;
 int cada=ceil(0.25/dt); // Una muestra cada 0.25 s aproximadamente.
+
+// ==============================
+// Avance temporal
+// ==============================
+// En i=0 se registra el estado inicial. En los pasos siguientes se
+// transporta la temperatura anterior y luego se resuelve difusión y Robin.
 for(int i=0;i<=pasos;++i){
     if(i>0){
-        // Mirar aguas arriba; después resolver la difusión y Robin implícitos.
+        // Retroceder dt con la velocidad fija para buscar de dónde vino el aire.
+        // pie contiene el valor anterior de theta en ese punto de partida.
         anterior=theta;
         pie=convect([ux,uy],-dt,anterior);
+        // Formar el segundo miembro con lo transportado y el aporte exterior.
         rhs=M*pie[];
         rhs+=exterior;
         rhs=rhs.*interior[]; // Mantener theta=0 en los nodos de entrada.
+        // Resolver con la misma matriz B en todos los pasos.
         theta[]=B^-1*rhs;
     }
     if(i%cada==0 || i==pasos){
+        // Recuperar T en grados Celsius antes de dar los resultados.
         T=Tin+theta;
         real t=i*dt;
         serie<<t<<"\t"<<(i>0 ? dt : 0.)<<"\t"<<(i>0 ? dt*tasaCfl : 0.)
