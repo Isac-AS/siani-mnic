@@ -1,4 +1,4 @@
-% Created 2026-12-20 Sun 16:07
+% Created 2026-12-20 Sun 16:21
 % Intended LaTeX compiler: pdflatex
 \documentclass[11pt]{article}
 
@@ -29,7 +29,7 @@
 
 \maketitle
 \section*{Idea básica}
-\label{sec:org5008158}
+\label{sec:orgebe63af}
 
 En una cadena de Markov, un \emph{estado} describe la situación actual. La
 probabilidad del siguiente estado depende del actual, no de cómo se
@@ -41,10 +41,10 @@ las probabilidades tras un paso y \(dP^2\), tras dos.
 Los enunciados se han traducido del documento de la entrega. En el anexo
 se desarrollan paso a paso los sistemas y los productos.
 \section*{Ejercicio 2. Clasificación de las matrices}
-\label{sec:org5387fef}
+\label{sec:orgbfab3ca}
 
 \subsection*{Enunciado}
-\label{sec:orgae03e5b}
+\label{sec:orgf7e158c}
 
 Clasificar cada una de las siguientes matrices de transición como
 regular, absorbente o ninguna de las dos. Para las regulares, calcular
@@ -70,7 +70,7 @@ absorbentes, calcular la matriz fundamental.
 
 \newpage
 \subsection*{Resolución}
-\label{sec:orgb3f938a}
+\label{sec:org88e0cc3}
 
 Una cadena es \textbf{regular} si alguna potencia \(P^m\) tiene todas sus
 entradas positivas. Esto significa que, con un mismo número de pasos,
@@ -109,7 +109,7 @@ se puede esperar en 1 antes de partir, de modo que \(P^3\) es positiva.
 En (e) y (l), quedarse en el estado absorbente impide que una potencia
 de \(P\) tenga todas sus entradas positivas.
 \subsubsection*{Distribuciones estacionarias}
-\label{sec:org4123408}
+\label{sec:orgafe7992}
 
 Para obtener una ecuación por estado, se multiplica el vector \(\pi\)
 por la columna correspondiente de \(P\). Por ejemplo, en (c) se
@@ -130,7 +130,7 @@ Apartado & Ecuaciones para \(\pi=(x_1,x_2,\ldots)\) & Vector estacionario\\
 
 \newpage
 \subsubsection*{Matrices fundamentales}
-\label{sec:orgba3caf5}
+\label{sec:orgfe2fccd}
 
 En una cadena absorbente, los estados que no absorben se llaman
 \emph{transitorios}. La matriz \(Q\) se obtiene de \(P\) conservando solo
@@ -185,10 +185,10 @@ continuación. El mismo cálculo da las de (h) y (k).
 
 \newpage
 \section*{Ejercicio 31. La rata en el laberinto}
-\label{sec:org4f3f8bc}
+\label{sec:orgf2facb3}
 
 \subsection*{Enunciado}
-\label{sec:orgc5ca553}
+\label{sec:orga44f0d1}
 
 Se suelta una rata en el laberinto de la figura 8.3. La rata recorre
 las habitaciones hasta que entra en una que contiene comida (A o F),
@@ -215,7 +215,7 @@ encuentre la comida en A?
 encuentre la comida en F?
 \end{description}
 \subsection*{Resolución}
-\label{sec:orgea85b5b}
+\label{sec:org29fa4ae}
 
 Cada habitación es un estado y atravesar una puerta es un paso. A y
 F son absorbentes porque contienen comida. Desde B hay dos salidas
@@ -269,10 +269,10 @@ terminar en una salida directa hacia F.
 
 \newpage
 \section*{Ejercicio 9. La barbería}
-\label{sec:orgec5717a}
+\label{sec:org0314ff2}
 
 \subsection*{Enunciado}
-\label{sec:org7df395e}
+\label{sec:orga76929f}
 
 Un barbero puede cortar el pelo a una persona cada 15 minutos. Trabaja
 solo y no descansa si hay clientes esperando. Para evitar esperas largas,
@@ -304,13 +304,13 @@ después de abrir la barbería?
 aproximada del número de clientes se puede esperar?
 \end{description}
 \subsection*{Resolución}
-\label{sec:org803fca3}
+\label{sec:org2517f21}
 
 Un paso dura 15 minutos. El barbero atiende como máximo a una persona
 por tramo y admite a lo sumo tres en el local: una en el sillón y dos
 en espera.
 \subsubsection*{(a) Matriz de transición}
-\label{sec:org763d428}
+\label{sec:org98a36d3}
 
 Se cuentan los clientes al final de cada tramo, después de que termine
 el posible corte y antes de las llegadas del siguiente. Por tanto, los
@@ -344,7 +344,7 @@ Desde / hacia & 0 & 1 & 2\\
 
 \newpage
 \subsubsection*{(b) Distribución a los 30 minutos}
-\label{sec:org0004c7f}
+\label{sec:orgc9613ff}
 
 Al abrir, \(d_0=(0.5,0.5,0)\). En 30 minutos transcurren dos pasos:
 
@@ -358,7 +358,7 @@ Por ejemplo, la primera entrada de \(d_2\) es
 probabilidades de encontrar 0, 1 o 2 clientes son, respectivamente,
 \textbf{38,5 \%, 30,5 \% y 31 \%}.
 \subsubsection*{(c) Distribución a largo plazo}
-\label{sec:org4402ecf}
+\label{sec:orge1564ba}
 
 Desde cualquier estado se puede pasar a 1 y desde 1 se puede pasar a
 cualquiera. Por tanto, \(P^2\) es positiva y la cadena es regular.
@@ -375,18 +375,18 @@ clientes son aproximadamente \textbf{19,0 \%, 28,6 \% y 52,4 \%}.
 
 \clearpage
 \section*{Anexo. Cálculos paso a paso}
-\label{sec:orge759e50}
+\label{sec:orgca28127}
 
 Se reproduce la matriz de transición del enunciado antes de cada cálculo
 del ejercicio 2 y se identifica con la letra de su apartado.
 \subsection*{Ejercicio 2. Distribuciones estacionarias}
-\label{sec:orgc2cf1a6}
+\label{sec:org31b621a}
 
 Cada columna de \(P\) da una ecuación de llegada en un paso. Se puede
 omitir una de ellas: como las probabilidades suman 1 antes y después
 del paso, si todas las demás se conservan, esa también se conserva.
 \subsubsection*{(c) Dos estados}
-\label{sec:org4af7199}
+\label{sec:org27459ff}
 
 \[
 C=\begin{pmatrix}
@@ -403,7 +403,7 @@ x+y &= \tfrac43 y+y=\tfrac73 y=1
        \quad\Longrightarrow\quad y=\tfrac37,\qquad x=\tfrac47.
 \end{align*}
 \subsubsection*{(d) Tres estados}
-\label{sec:org824ced2}
+\label{sec:org04dca15}
 
 \[
 D=\begin{pmatrix}
@@ -426,7 +426,7 @@ z &= \tfrac4{25},\qquad y=\tfrac34\cdot\tfrac4{25}=\tfrac3{25},
      \qquad x=6\cdot\tfrac3{25}=\tfrac{18}{25}.
 \end{align*}
 \subsubsection*{(g) Tres estados}
-\label{sec:org18172e4}
+\label{sec:orgd7a0ae4}
 
 \[
 G=\begin{pmatrix}
@@ -448,7 +448,7 @@ z &= \tfrac4{10}y+\tfrac7{10}z
 
 \newpage
 \subsubsection*{(j) Cuatro estados}
-\label{sec:org37d935e}
+\label{sec:org6d08d51}
 
 \[
 J=\begin{pmatrix}
@@ -472,7 +472,7 @@ y &= \tfrac1{10}x+\tfrac1{10}z=\tfrac7{30}x,\\
 \pi &= \left(\tfrac38,\tfrac7{80},\tfrac12,\tfrac3{80}\right).
 \end{align*}
 \subsection*{Ejercicio 2. Matrices fundamentales}
-\label{sec:orgce7cc82}
+\label{sec:org7b3b0f5}
 
 La entrada \(N_{ij}\) es el número esperado de visitas al estado
 transitorio \(j\) si se parte de \(i\). Si \(i=j\), se cuenta la visita inicial.
@@ -481,7 +481,7 @@ las filas y columnas de los estados transitorios. Después se resuelve
 \((I-Q)N=I\). Se escribe \(U,V,W\) para las filas de \(N\) y \(e_i\)
 para la fila \(i\) de la identidad del tamaño correspondiente.
 \subsubsection*{(a) y (b)}
-\label{sec:org4fe48e5}
+\label{sec:orge9287b7}
 
 \[
 A=\begin{pmatrix}
@@ -500,7 +500,7 @@ absorbente. Queda \(Q=(0.8)\), así que \((1-0.8)N=1\) y \(N=(5)\).
 En (b) ambos estados son absorbentes: no hay ecuaciones y \(N\) es de
 tamaño \(0\times 0\).
 \subsubsection*{(f) Estados 1 y 2}
-\label{sec:orge69df11}
+\label{sec:org3351201}
 
 Se quitan la fila y la columna 3, que corresponden al estado absorbente:
 \[
@@ -527,7 +527,7 @@ U&=(\tfrac75,\tfrac1{10}),\qquad V=15U-20e_1=(1,\tfrac32).
 
 \newpage
 \subsubsection*{(h) Estados 1, 2 y 4}
-\label{sec:org6c3a806}
+\label{sec:org17f7639}
 
 El estado 3 es absorbente. Al quitar su fila y su columna de \(H\),
 se obtiene el bloque \(Q\), en el orden \((1,2,4)\):
@@ -546,9 +546,14 @@ Q=\begin{pmatrix}
 \end{pmatrix}.
 \]
 
-Para formar \(I-Q\), se resta cada entrada de \(Q\) de la casilla
-correspondiente de la identidad. Al multiplicar por 10 para quitar los
-decimales, el sistema queda así:
+En el orden \((1,2,4)\), \(U,V,W\) son las filas de \(N\) y
+\(e_1=(1,0,0)\), \(e_2=(0,1,0)\), \(e_3=(0,0,1)\) son las de la
+identidad. El subíndice de \(e_i\) indica la posición, no el número de
+estado: aquí \(e_3\) corresponde al estado 4.
+
+En \(I-Q\) se resta de 1 en la diagonal y de 0 fuera de ella. Por
+ejemplo, la primera fila es \((1-0.4,0-0,0-0.2)\).
+Al multiplicar ambos lados de \((I-Q)N=I\) por 10 se obtiene:
 \begin{equation*}
 \underbrace{\begin{pmatrix}
  6 & 0 & -2\\
@@ -558,21 +563,41 @@ decimales, el sistema queda así:
 \begin{pmatrix}U\\V\\W\end{pmatrix}
 =10\begin{pmatrix}e_1\\e_2\\e_3\end{pmatrix}.
 \end{equation*}
-La primera fila da \(6U-2W=10e_1\). Se despeja \(W\) de esa ecuación y
-se sustituye en la tercera; la segunda sirve para hallar \(V\):
+
+La primera y la tercera ecuaciones no contienen \(V\). Se despeja \(W\)
+de la primera y se sustituye en la tercera:
 
 \begin{align*}
-W&=3U-5e_1,\\
--2U+9(3U-5e_1)&=10e_3
-  \quad\Longrightarrow\quad 25U=45e_1+10e_3,\\
-U&=(\tfrac95,0,\tfrac25),\qquad W=3U-5e_1=(\tfrac25,0,\tfrac65),\\
-V&=5e_2+\tfrac12(U+W)=(\tfrac{11}{10},5,\tfrac45).
+6U-2W &= 10e_1 \quad\Longrightarrow\quad W=3U-5e_1,\\
+-2U+9W &= 10e_3,\\
+-2U+9(3U-5e_1) &= 10e_3,\\
+25U-45e_1 &= 10e_3,\\
+U &= \tfrac95 e_1+\tfrac25 e_3=(\tfrac95,0,\tfrac25),\\
+W &= 3(\tfrac95,0,\tfrac25)-(5,0,0)
+   =(\tfrac25,0,\tfrac65).
 \end{align*}
 
-Por ejemplo, la tercera entrada de \(U\) es \(2/5\): si se parte del
-estado 1, se esperan \(2/5\) visitas al estado 4 antes de la absorción.
+De la segunda ecuación, \(-U+2V-W=10e_2\), queda:
+
+\begin{align*}
+2V &= 10e_2+U+W=(\tfrac{11}{5},10,\tfrac85),\\
+V &= (\tfrac{11}{10},5,\tfrac45).
+\end{align*}
+
+Al colocar las filas en el orden \(U,V,W\), se obtiene
+\[
+N=\begin{pmatrix}
+\tfrac95 & 0 & \tfrac25\\[0.45em]
+\tfrac{11}{10} & 5 & \tfrac45\\[0.45em]
+\tfrac25 & 0 & \tfrac65
+\end{pmatrix}.
+\]
+La entrada de la primera fila y tercera columna es \(2/5\): si se parte
+del estado 1, se esperan \(2/5\) visitas al estado 4 antes de la absorción.
+
+\newpage
 \subsubsection*{(k) Estados 1, 3 y 4}
-\label{sec:org0799724}
+\label{sec:org8d9d013}
 
 Se quitan la fila y la columna 2, que corresponden al estado absorbente:
 \[
@@ -589,24 +614,63 @@ Q=\begin{pmatrix}
 0.1 & 0.2 & 0.3
 \end{pmatrix}.
 \]
-Al multiplicar el sistema por 10 se obtiene \(8U-4V-W=10e_1\),
-\(-2U+6V-W=10e_2\) y \(-U-2V+7W=10e_3\). Se resta la segunda
-ecuación de la primera para eliminar \(W\):
+Ahora \(U,V,W\) corresponden a los estados \((1,3,4)\), en ese orden.
+Con las mismas filas \(e_1,e_2,e_3\) de la identidad, se escribe el
+sistema \((I-Q)N=I\) y se multiplican ambos lados por 10:
 
 \begin{align*}
-10U-10V&=10(e_1-e_2)
-  \quad\Longrightarrow\quad V=U-e_1+e_2,\\
-W&=8U-4V-10e_1=4U-6e_1-4e_2,\\
--U-2(U-e_1+e_2)+7(4U-6e_1-4e_2)&=10e_3,\\
-25U&=40e_1+30e_2+10e_3
-  \quad\Longrightarrow\quad U=(\tfrac85,\tfrac65,\tfrac25),\\
-V&=(\tfrac35,\tfrac{11}{5},\tfrac25),\qquad
-W=(\tfrac25,\tfrac45,\tfrac85).
+ 8U-4V-W  &= 10e_1,\\
+-2U+6V-W  &= 10e_2,\\
+ -U-2V+7W &= 10e_3.
 \end{align*}
+
+Al restar la segunda ecuación de la primera se cancela \(W\). Así se
+expresa \(V\) en función de \(U\):
+
+\begin{align*}
+(8U-4V-W)-(-2U+6V-W) &= 10e_1-10e_2,\\
+10U-10V &= 10e_1-10e_2,\\
+V &= U-e_1+e_2.
+\end{align*}
+
+Se despeja \(W\) de la primera ecuación y se sustituye \(V\):
+
+\begin{align*}
+W &= 8U-4V-10e_1\\
+  &= 8U-4(U-e_1+e_2)-10e_1\\
+  &= 4U-6e_1-4e_2.
+\end{align*}
+
+Al sustituir \(V\) y \(W\) en la tercera ecuación, solo queda \(U\):
+
+\begin{align*}
+-U-2(U-e_1+e_2)+7(4U-6e_1-4e_2) &= 10e_3,\\
+-U-2U+2e_1-2e_2+28U-42e_1-28e_2 &= 10e_3,\\
+25U-40e_1-30e_2 &= 10e_3,\\
+U &= \tfrac85 e_1+\tfrac65 e_2+\tfrac25 e_3=(\tfrac85,\tfrac65,\tfrac25).
+\end{align*}
+
+Por último, se sustituye el valor de \(U\) en los despejes:
+
+\begin{align*}
+V &= (\tfrac85,\tfrac65,\tfrac25)-(1,0,0)+(0,1,0)
+   =(\tfrac35,\tfrac{11}{5},\tfrac25),\\
+W &= (\tfrac{32}{5},\tfrac{24}{5},\tfrac85)-(6,4,0)
+   =(\tfrac25,\tfrac45,\tfrac85).
+\end{align*}
+
+Al colocar las filas en el orden \(U,V,W\), se obtiene
+\[
+N=\begin{pmatrix}
+\tfrac85 & \tfrac65 & \tfrac25\\[0.45em]
+\tfrac35 & \tfrac{11}{5} & \tfrac25\\[0.45em]
+\tfrac25 & \tfrac45 & \tfrac85
+\end{pmatrix}.
+\]
 
 \newpage
 \subsection*{Ejercicio 31. Laberinto}
-\label{sec:org8a93c05}
+\label{sec:org78e0370}
 
 Se aplica la misma sustitución a \(N=I+QN\). Se escriben \(U,V,W,T\)
 para las filas de \(N\) correspondientes a B, C, D y E, en ese orden.
@@ -638,10 +702,10 @@ la puerta hacia la comida:
 \text{(d)}\quad \Pr(\text{F desde E})&=N_{EE}\cdot\tfrac12=\tfrac34.
 \end{align*}
 \subsection*{Ejercicio 9. Barbería}
-\label{sec:org2b8c763}
+\label{sec:orgd10b914}
 
 \subsubsection*{Distribución tras dos pasos}
-\label{sec:org2a16ba8}
+\label{sec:org506dd43}
 
 Cada componente se obtiene multiplicando la distribución anterior por
 una columna de \(P\). En el orden de estados \((0,1,2)\), los dos
@@ -660,7 +724,7 @@ d_2&=\bigl(
 &=(0.385,0.305,0.310).
 \end{align*}
 \subsubsection*{Distribución estacionaria}
-\label{sec:org45f57b0}
+\label{sec:org39cfd59}
 
 Se escribe \(\pi=(x_0,x_1,x_2)\). Se toman las columnas 0 y 2 y se
 expresan \(x_1\) y \(x_2\) en función de \(x_0\):

@@ -471,9 +471,14 @@ Q=\begin{pmatrix}
 \end{pmatrix}.
 \]
 
-Para formar \(I-Q\), se resta cada entrada de \(Q\) de la casilla
-correspondiente de la identidad. Al multiplicar por 10 para quitar los
-decimales, el sistema queda así:
+En el orden \((1,2,4)\), \(U,V,W\) son las filas de \(N\) y
+\(e_1=(1,0,0)\), \(e_2=(0,1,0)\), \(e_3=(0,0,1)\) son las de la
+identidad. El subíndice de \(e_i\) indica la posición, no el número de
+estado: aquí \(e_3\) corresponde al estado 4.
+
+En \(I-Q\) se resta de 1 en la diagonal y de 0 fuera de ella. Por
+ejemplo, la primera fila es \((1-0.4,0-0,0-0.2)\).
+Al multiplicar ambos lados de \((I-Q)N=I\) por 10 se obtiene:
 \begin{equation*}
 \underbrace{\begin{pmatrix}
  6 & 0 & -2\\
@@ -483,20 +488,39 @@ decimales, el sistema queda así:
 \begin{pmatrix}U\\V\\W\end{pmatrix}
 =10\begin{pmatrix}e_1\\e_2\\e_3\end{pmatrix}.
 \end{equation*}
-La primera fila da \(6U-2W=10e_1\). Se despeja \(W\) de esa ecuación y
-se sustituye en la tercera; la segunda sirve para hallar \(V\):
+
+La primera y la tercera ecuaciones no contienen \(V\). Se despeja \(W\)
+de la primera y se sustituye en la tercera:
 
 \begin{align*}
-W&=3U-5e_1,\\
--2U+9(3U-5e_1)&=10e_3
-  \quad\Longrightarrow\quad 25U=45e_1+10e_3,\\
-U&=(\tfrac95,0,\tfrac25),\qquad W=3U-5e_1=(\tfrac25,0,\tfrac65),\\
-V&=5e_2+\tfrac12(U+W)=(\tfrac{11}{10},5,\tfrac45).
+6U-2W &= 10e_1 \quad\Longrightarrow\quad W=3U-5e_1,\\
+-2U+9W &= 10e_3,\\
+-2U+9(3U-5e_1) &= 10e_3,\\
+25U-45e_1 &= 10e_3,\\
+U &= \tfrac95 e_1+\tfrac25 e_3=(\tfrac95,0,\tfrac25),\\
+W &= 3(\tfrac95,0,\tfrac25)-(5,0,0)
+   =(\tfrac25,0,\tfrac65).
 \end{align*}
 
-Por ejemplo, la tercera entrada de \(U\) es \(2/5\): si se parte del
-estado 1, se esperan \(2/5\) visitas al estado 4 antes de la absorción.
+De la segunda ecuación, \(-U+2V-W=10e_2\), queda:
 
+\begin{align*}
+2V &= 10e_2+U+W=(\tfrac{11}{5},10,\tfrac85),\\
+V &= (\tfrac{11}{10},5,\tfrac45).
+\end{align*}
+
+Al colocar las filas en el orden \(U,V,W\), se obtiene
+\[
+N=\begin{pmatrix}
+\tfrac95 & 0 & \tfrac25\\[0.45em]
+\tfrac{11}{10} & 5 & \tfrac45\\[0.45em]
+\tfrac25 & 0 & \tfrac65
+\end{pmatrix}.
+\]
+La entrada de la primera fila y tercera columna es \(2/5\): si se parte
+del estado 1, se esperan \(2/5\) visitas al estado 4 antes de la absorción.
+
+\newpage
 *** (k) Estados 1, 3 y 4
 
 Se quitan la fila y la columna 2, que corresponden al estado absorbente:
@@ -514,20 +538,59 @@ Q=\begin{pmatrix}
 0.1 & 0.2 & 0.3
 \end{pmatrix}.
 \]
-Al multiplicar el sistema por 10 se obtiene \(8U-4V-W=10e_1\),
-\(-2U+6V-W=10e_2\) y \(-U-2V+7W=10e_3\). Se resta la segunda
-ecuación de la primera para eliminar \(W\):
+Ahora \(U,V,W\) corresponden a los estados \((1,3,4)\), en ese orden.
+Con las mismas filas \(e_1,e_2,e_3\) de la identidad, se escribe el
+sistema \((I-Q)N=I\) y se multiplican ambos lados por 10:
 
 \begin{align*}
-10U-10V&=10(e_1-e_2)
-  \quad\Longrightarrow\quad V=U-e_1+e_2,\\
-W&=8U-4V-10e_1=4U-6e_1-4e_2,\\
--U-2(U-e_1+e_2)+7(4U-6e_1-4e_2)&=10e_3,\\
-25U&=40e_1+30e_2+10e_3
-  \quad\Longrightarrow\quad U=(\tfrac85,\tfrac65,\tfrac25),\\
-V&=(\tfrac35,\tfrac{11}{5},\tfrac25),\qquad
-W=(\tfrac25,\tfrac45,\tfrac85).
+ 8U-4V-W  &= 10e_1,\\
+-2U+6V-W  &= 10e_2,\\
+ -U-2V+7W &= 10e_3.
 \end{align*}
+
+Al restar la segunda ecuación de la primera se cancela \(W\). Así se
+expresa \(V\) en función de \(U\):
+
+\begin{align*}
+(8U-4V-W)-(-2U+6V-W) &= 10e_1-10e_2,\\
+10U-10V &= 10e_1-10e_2,\\
+V &= U-e_1+e_2.
+\end{align*}
+
+Se despeja \(W\) de la primera ecuación y se sustituye \(V\):
+
+\begin{align*}
+W &= 8U-4V-10e_1\\
+  &= 8U-4(U-e_1+e_2)-10e_1\\
+  &= 4U-6e_1-4e_2.
+\end{align*}
+
+Al sustituir \(V\) y \(W\) en la tercera ecuación, solo queda \(U\):
+
+\begin{align*}
+-U-2(U-e_1+e_2)+7(4U-6e_1-4e_2) &= 10e_3,\\
+-U-2U+2e_1-2e_2+28U-42e_1-28e_2 &= 10e_3,\\
+25U-40e_1-30e_2 &= 10e_3,\\
+U &= \tfrac85 e_1+\tfrac65 e_2+\tfrac25 e_3=(\tfrac85,\tfrac65,\tfrac25).
+\end{align*}
+
+Por último, se sustituye el valor de \(U\) en los despejes:
+
+\begin{align*}
+V &= (\tfrac85,\tfrac65,\tfrac25)-(1,0,0)+(0,1,0)
+   =(\tfrac35,\tfrac{11}{5},\tfrac25),\\
+W &= (\tfrac{32}{5},\tfrac{24}{5},\tfrac85)-(6,4,0)
+   =(\tfrac25,\tfrac45,\tfrac85).
+\end{align*}
+
+Al colocar las filas en el orden \(U,V,W\), se obtiene
+\[
+N=\begin{pmatrix}
+\tfrac85 & \tfrac65 & \tfrac25\\[0.45em]
+\tfrac35 & \tfrac{11}{5} & \tfrac25\\[0.45em]
+\tfrac25 & \tfrac45 & \tfrac85
+\end{pmatrix}.
+\]
 
 \newpage
 ** Ejercicio 31. Laberinto
