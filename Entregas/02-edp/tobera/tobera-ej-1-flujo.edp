@@ -116,7 +116,9 @@ for(int iter=0;iter<20 && cambio>tolerancia;++iter){
     // Calcular el módulo de la velocidad y mostrar las iteraciones intermedias.
     rapidez=sqrt(u*u+v*v);
     if(cambio>tolerancia)
-        plot(rapidez,fill=true,value=true,wait=false,cmm="Newton: iteracion "+(iter+1)+". Rapidez (m/s)");
+        plot(rapidez,fill=true,value=true,wait=false,
+             aspectratio=true,bb=[[-0.06,-0.56],[2.50,0.56]],
+             cmm="Newton: iteracion "+(iter+1)+". Rapidez (m/s)");
 }
 assert(cambio<=tolerancia);
 
@@ -137,5 +139,6 @@ cout<<"Velocidad axial en el centro de la garganta (m/s): "<<u(1.,0.)<<endl;
 // ==============================
 // Visualización final
 // ==============================
-// Mostrar la rapidez del flujo convergido y esperar a que el usuario continúe.
-plot(rapidez,fill=true,value=true,wait=true,cmm="Flujo estacionario: rapidez (m/s)");
+// Dejar margen a la derecha para la escala de rapidez de ffglut.
+plot(rapidez,fill=true,value=true,wait=true,aspectratio=true,
+     bb=[[-0.06,-0.56],[2.50,0.56]],cmm="Flujo estacionario: rapidez (m/s)");

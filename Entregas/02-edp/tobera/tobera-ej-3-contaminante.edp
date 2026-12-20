@@ -210,6 +210,7 @@ while(true){
         // El mínimo de 1.e-9 solo evita log10(0) al dibujar. No modifica c.
         queDibujar=log10(max(c,1.e-9));
         plot(queDibujar,fill=true,value=true,viso=niveles,wait=fin,
+             aspectratio=true,bb=[[-0.06,-0.56],[2.50,0.56]],
              cmm="log10(C/A), t="+t+" s");
     }
     if(fin){
