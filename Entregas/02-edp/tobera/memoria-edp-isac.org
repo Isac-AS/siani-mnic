@@ -33,132 +33,173 @@ salida y 4 es la entrada.
 
 #+latex: \FloatBarrier
 
+#+latex: \clearpage
+
 * Ejercicios
 
 ** 1. Flujo estacionario
 
-La tobera mide 2 m de largo. Las paredes son simétricas respecto al
-eje horizontal y están dadas por \(y=\pm H(x)\), donde
+La tobera mide 2 m de largo. Sus paredes están en \(y=\pm H(x)\), con
 \[
 H(x)=0{,}375+0{,}125\sin\bigl(\pi(x+0{,}5)\bigr),\quad 0\le x\le 2.
 \]
-La altura total es de 1 m en la entrada y la salida, y de 0,50 m en
-la garganta, situada en \(x=1\) m. En el código, =buildmesh= construye
-la malla triangular =Th= a partir de los cuatro bordes numerados.
+La altura es de 1 m en las bocas y de 0,50 m en la garganta (\(x=1\) m).
+Con =buildmesh= se genera la malla triangular =Th= desde los bordes.
 
-Se resuelven las ecuaciones estacionarias de Navier-Stokes para un
-fluido incompresible. Si \(\mathbf u=(u,v)\) es la velocidad y \(p\)
-es la presión dividida por la densidad, se tiene
+Para la velocidad \(\mathbf u=(u,v)\) y la presión dividida por la
+densidad \(p\) se resuelve Navier-Stokes en régimen estacionario:
 \[
--\nu\Delta\mathbf u + (\mathbf u\cdot\nabla)\mathbf u + \nabla p=0,
+-\nu\Delta\mathbf u+(\mathbf u\cdot\nabla)\mathbf u+\nabla p=0,
 \qquad \nabla\cdot\mathbf u=0.
 \]
-La viscosidad cinemática efectiva es \(\nu=0{,}03\,\mathrm{m^2/s}\).
-El segundo término de la primera ecuación representa la advección:
-el flujo transporta su propia velocidad. La segunda ecuación expresa
-la conservación del volumen.
+Se toma \(\nu=0{,}03\,\mathrm{m^2/s}\). En la entrada se impone
+\(u(0,y)=3[1-(y/0{,}5)^2]\,\mathrm{m/s}\) y \(v=0\); en las paredes,
+\(\mathbf u=0\). En la forma débil se multiplica por funciones de
+prueba y se integra por partes la difusión y el gradiente de presión.
+En la salida se toma \(\nu\partial_n\mathbf u-p\mathbf n=0\), donde
+\(\mathbf n\) es la normal hacia fuera.
 
-En la entrada se impone el perfil parabólico
-\(u(0,y)=3[1-(y/0{,}5)^2]\,\mathrm{m/s}\), con \(v=0\). En ambas
-paredes la velocidad es nula. En la salida se usa la condición
-natural de la forma débil, \(\nu\partial_n\mathbf u-p\mathbf n=0\),
-donde \(\mathbf n\) es la normal hacia fuera. No se fija un perfil de
-velocidad a la salida.
+#+begin_src freefem
+fespace Vh(Th,P2);
+fespace Qh(Th,P1);
+#+end_src
 
-Se aproxima la velocidad con polinomios de grado 2 (P2) y la presión
-con polinomios de grado 1 (P1). Primero se resuelve el problema de
-Stokes, que omite la advección. Se usa ese resultado para iniciar el
-método de Newton. En cada iteración se sustituye el término no lineal
-por la aproximación
+=fespace= define el espacio de elementos finitos sobre =Th=. En =Vh=,
+=P2= da un polinomio cuadrático por triángulo para cada componente
+=u= y =v=, determinado por los vértices y los puntos medios de sus
+aristas. En =Qh=, =P1= da un polinomio lineal para =p=, determinado por
+los tres vértices. Los nodos compartidos dan continuidad entre
+triángulos. La pareja de espacios se conoce como Taylor-Hood.
 
-\begin{align*}
-  &(\mathbf u_k\cdot\nabla)\mathbf u_{k+1}
-  + (\mathbf u_{k+1}\cdot\nabla)\mathbf u_k \\
-  &\quad - (\mathbf u_k\cdot\nabla)\mathbf u_k,
-\end{align*}
+Se resuelve Stokes, sin advección, para iniciar Newton. Al escribir
+\(\mathbf u_{k+1}=\mathbf u_k+\delta\mathbf u\), se descarta la parte
+cuadrática en \(\delta\mathbf u\). Así, la advección se aproxima por
 
-donde \(\mathbf u_k\) es la velocidad ya calculada y \(\mathbf u_{k+1}\)
-la que se busca. Así se resuelve un sistema lineal por iteración.
-El cálculo termina cuando el mayor cambio entre iteraciones, medido
-por componente y por nodo, no supera \(10^{-9}\,\mathrm{m/s}\).
+\begin{equation*}
+(\mathbf u_k\cdot\nabla)\mathbf u_{k+1}
++ (\mathbf u_{k+1}\cdot\nabla)\mathbf u_k
+- (\mathbf u_k\cdot\nabla)\mathbf u_k.
+\end{equation*}
 
-Por último se comprueba que los caudales de entrada y salida
-coinciden. Se obtienen integrando la componente normal de la
-velocidad en cada boca. Como la normal apunta hacia fuera, se cambia
-el signo en la entrada para dar el caudal entrante como positivo.
+Con \(\mathbf u_k\) conocida, se resuelve un sistema lineal por paso.
+Se exige un cambio máximo de \(10^{-9}\,\mathrm{m/s}\) por componente y
+nodo. Se integra \(\mathbf u\cdot\mathbf n\) en cada boca y se cambia
+el signo en la entrada para comparar caudales.
+
+#+latex: \newpage
 
 ** 2. Temperatura del aire
 
-Se mantiene fija la velocidad obtenida en el ejercicio 1. La
-advección se calcula con la velocidad interpolada a P1. Para la
-temperatura se usa también P1: se guarda un valor en cada vértice
-de la misma malla =Th= y se interpola linealmente dentro de cada
-triángulo.
+Se calcula primero el flujo estacionario y se mantiene fijo durante
+el transporte térmico. Se reutiliza su malla =Th=:
+
+#+begin_src freefem
+fespace Sh(Th,P1);
+Sh ux=u, uy=v;
+#+end_src
+
+=Sh= es el espacio donde se calcula la temperatura. Con =P1= se guarda
+un valor por vértice y se interpola linealmente dentro de cada
+triángulo. Las asignaciones a =ux= y =uy= toman los valores de la
+velocidad =P2= en esos mismos vértices. Se obtiene así un campo lineal
+por triángulo sin conservar los valores de los puntos medios.
 
 La temperatura \(T\) se obtiene con una ecuación de advección y
 difusión:
 \[
-\partial_t T + \mathbf u\cdot\nabla T = \alpha\Delta T.
+\partial_t T+\mathbf u\cdot\nabla T=\alpha\Delta T.
 \]
-La advección arrastra el calor con el aire y la difusión reduce las
-diferencias de temperatura. El coeficiente efectivo \(\alpha\) suma
-la difusión térmica del aire y una contribución debida a la mezcla.
+La advección lleva la temperatura con el aire y la difusión reduce
+sus diferencias. La difusividad efectiva \(\alpha\) suma la difusión
+molecular y una contribución debida a la mezcla.
 
-Se toma una temperatura inicial de 20 °C en el interior, ya que el
-enunciado no la fija. En la entrada se imponen 15 °C y en las paredes
-se impone flujo de calor nulo. En la salida hay intercambio con el
-exterior, a 25 °C. Se representa mediante la condición de Robin
+Se toma 20 °C inicialmente en el interior, ya que el enunciado no
+fija ese dato. Se imponen 15 °C en la entrada y flujo de calor nulo
+en las paredes. En la salida se intercambia calor con el exterior a
+25 °C mediante la condición de Robin:
 \[
--\alpha\,\partial_n T = \frac{h_c}{\rho c_p}(T-T_{\mathrm{ext}}),
+-\alpha\,\partial_n T=\frac{h_c}{\rho c_p}(T-T_{\mathrm{ext}}),
 \qquad h_c=10\,\mathrm{W/(m^2\,K)},
 \]
 donde \(\rho\) es la densidad y \(c_p\) el calor específico del aire.
 
-Para fijar el paso temporal se estima, en cada triángulo \(K\), la
-rapidez máxima \(U_K\) en sus vértices y la menor altura \(h_K\). Se
-exige que el número de Courant no supere 0,9:
-\[
-\Delta t\,\max_K\frac{U_K}{h_K}\le 0{,}9.
-\]
-Se ajusta el paso para llegar exactamente a los 12 s. En cada paso,
-=convect= retrocede a lo largo del flujo para hallar la temperatura
-que llega a cada nodo. Después se resuelven de forma implícita la
-difusión y el intercambio en la salida. Se trabaja con \(T-15\) para
-imponer un valor nulo en la entrada y se recupera \(T\) al dibujar.
+El paso se fija con \(\Delta t\,\max_K(U_K/h_K)\le 0{,}9\), donde
+\(U_K\) es la mayor rapidez en los vértices de \(K\) y \(h_K\) su altura
+menor (dos veces el área dividida por el lado más largo).
+El cociente \(U_K\Delta t/h_K\) estima qué fracción de esa altura
+recorre el aire en un paso. Se redondea hacia arriba el número de
+pasos y se divide 12 s por ese número para llegar al tiempo final.
+
+Se calcula \(\theta=T-15\), que vale cero en la entrada. En cada paso:
+
+#+begin_src freefem
+anterior=theta;
+pie=convect([ux,uy],-dt,anterior);
+#+end_src
+
+=convect= retrocede un paso desde cada vértice siguiendo la velocidad.
+En el punto de partida toma el valor anterior \(\theta^\star\). El paso
+implícito usa \((\theta^{n+1}-\theta^\star)/\Delta t\) y evalúa la
+difusión y el intercambio en la salida con la temperatura nueva. Por
+eso el valor anterior transportado va en el segundo miembro, junto
+con el aporte exterior. La matriz se reutiliza porque el paso y la
+malla son fijos. Para dibujar se recupera \(T=15+\theta\).
+
+#+latex: \newpage
 
 ** 3. Transporte del contaminante
 
-El vertido inicial se concentra alrededor del punto \((1,0{,}125)\),
-según la gaussiana
+El vertido inicial es una gaussiana centrada en \((1,0{,}125)\):
 \[
 C(x,y,0)=A\exp\bigl(-1000[(x-1)^2+(y-0{,}125)^2]\bigr),
 \qquad A=10^8.
 \]
 El contaminante se transporta con el aire, se dispersa por difusión
-y decae por reacción. La ecuación es
+y decae por reacción:
 \[
 \partial_t C+\mathbf u\cdot\nabla C=D\Delta C-rC,
-\qquad r=0{,}001\,\mathrm{s^{-1}},
+\qquad r=0{,}001\,\mathrm{s^{-1}}.
 \]
-donde \(D\) es el coeficiente de difusión efectivo. En la entrada el
-aire está limpio (\(C=0\)). Las paredes y la salida tienen flujo
-difusivo nulo. En la salida el aire sí arrastra contaminante fuera
-de la tobera.
+El coeficiente \(D\) incluye difusión molecular y mezcla. En la entrada
+se impone \(C=0\). Las paredes y la salida tienen flujo difusivo nulo.
+En la salida sí se pierde contaminante por advección.
 
-Se resuelve para \(c=C/A\) en P1 sobre una segunda malla, =Ts=. Se
-refina al inicio para resolver el pico y se adapta después con
-=adaptmesh= para seguir la nube, con un límite de 20 000 vértices.
-Al cambiar la malla se interpola la concentración y se vuelve a
-interpolar la velocidad desde la malla fija =Th=. También se vuelve
-a estimar el paso por el criterio de Courant. Como en el ejercicio
-anterior, =convect= calcula la advección y el resto del paso, en este
-caso difusión y reacción, se resuelve de forma implícita.
+#+begin_src freefem
+mesh Ts=Th;
+fespace Sh(Ts,P1);
+#+end_src
 
-La difusión y el decaimiento dejan concentraciones residuales. Por
-ello, en lugar de exigir un cero exacto, se busca el primer paso en
-el que \(\max C\le 1\) en las unidades del enunciado. Como \(C\) es
-lineal en cada triángulo, basta comprobar el máximo en los vértices.
-Se informa del intervalo entre los dos pasos que encierran el cruce.
+=Ts= parte de la malla del flujo =Th=, pero puede modificarse por
+separado. En =Sh= se guarda la concentración normalizada \(c=C/A\) y
+se interpola el campo de velocidad. =P1= asigna un valor a cada
+vértice y reconstruye una función lineal en cada triángulo.
+
+Antes de avanzar en el tiempo se refina dos veces cerca del pico y
+se vuelve a evaluar la gaussiana. Durante el cálculo, =adaptmesh=
+usa el campo =sensor=c/c[].max=. Dividir por el máximo actual permite
+seguir la forma de la nube aunque su concentración baje. Se admiten
+hasta 20 000 vértices. Tras cada remallado se interpola \(c\) desde la
+malla anterior (su integral puede variar) y se toman los valores de
+velocidad desde =Th=. También se recalcula el paso por Courant.
+
+Como en el ejercicio térmico, =convect= toma el valor anterior
+\(c^\star\) en el punto de partida. Para el paso implícito se resuelve,
+con la entrada fijada a cero,
+\[
+\big[(1/\Delta t+r)M+K\big]\mathbf c^{n+1}=M\mathbf c^\star/\Delta t,
+\]
+donde \(\mathbf c\) contiene los valores nodales. La matriz de masa
+\(M\) es diagonal porque se usa cuadratura en los vértices. En la
+matriz de difusión \(K\), los triángulos obtusos pueden dar entradas
+positivas fuera de la diagonal. Para evitar que esos acoplamientos
+produzcan concentraciones negativas, se anulan por pares y se suma
+la misma cantidad a la diagonal para conservar la suma de cada fila.
+
+Como \(C\) es lineal en cada triángulo, su máximo se alcanza en algún
+vértice. Se busca el primer paso en que \(A\max c\le 1\) y se da el
+intervalo comprendido entre ese paso y el anterior.
+
+#+latex: \newpage
 
 * Resultados
 
