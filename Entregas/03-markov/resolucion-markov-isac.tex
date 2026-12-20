@@ -1,4 +1,4 @@
-% Created 2026-12-20 Sun 12:28
+% Created 2026-12-20 Sun 15:42
 % Intended LaTeX compiler: pdflatex
 \documentclass[11pt]{article}
 
@@ -29,7 +29,7 @@
 
 \maketitle
 \section*{Idea básica}
-\label{sec:org4b4b573}
+\label{sec:org5412ec0}
 
 En una cadena de Markov, un \emph{estado} describe la situación actual. La
 probabilidad del siguiente estado depende del actual, no de cómo se
@@ -38,8 +38,9 @@ al estado de partida y la columna \(j\) al de llegada.
 Cada fila suma 1.
 Si \(d\) es el vector fila de probabilidades iniciales, \(dP\) da
 las probabilidades tras un paso y \(dP^2\), tras dos.
+En el \hyperref[sec:orgf20beb3]{anexo} se desarrollan paso a paso los sistemas y los productos.
 \section*{Ejercicio 2. Clasificación de las matrices}
-\label{sec:org48cf912}
+\label{sec:orgaf10382}
 
 Se pide clasificar las doce matrices del enunciado y calcular el
 vector estacionario de las regulares o la matriz fundamental de las
@@ -82,7 +83,7 @@ se puede esperar en 1 antes de partir, de modo que \(P^3\) es positiva.
 En (e) y (l), quedarse en el estado absorbente impide que una potencia
 de \(P\) tenga todas sus entradas positivas.
 \subsection*{Distribuciones estacionarias}
-\label{sec:orgeda01fa}
+\label{sec:orgb86f0e5}
 
 Para obtener una ecuación por estado, se multiplica el vector \(\pi\)
 por la columna correspondiente de \(P\). Por ejemplo, en (c) se
@@ -101,7 +102,7 @@ Apartado & Ecuaciones para \(\pi=(x_1,x_2,\ldots)\) & Vector estacionario\\
 \end{tabular}
 \end{center}
 \subsection*{Matrices fundamentales}
-\label{sec:org5986cd6}
+\label{sec:org5ae0171}
 
 En una cadena absorbente, los estados que no absorben se llaman
 \emph{transitorios}. La matriz \(Q\) se obtiene de \(P\) conservando solo
@@ -156,7 +157,7 @@ continuación. El mismo cálculo da las de (h) y (k).
 
 \newpage
 \section*{Ejercicio 31. La rata en el laberinto}
-\label{sec:orgc4b451c}
+\label{sec:orgf178ca4}
 
 Cada habitación es un estado y atravesar una puerta es un paso. A y
 F son absorbentes porque contienen comida. Desde B hay dos salidas
@@ -212,7 +213,7 @@ terminar en una salida directa hacia F.
 \newpage
 \end{itemize}
 \section*{Ejercicio 9. La barbería}
-\label{sec:orgf70517c}
+\label{sec:org18e9aba}
 
 Se pide construir la cadena del número de clientes, hallar la
 distribución a los 30 minutos y calcular la distribución a largo
@@ -220,7 +221,7 @@ plazo. Un paso dura 15 minutos. El barbero atiende como máximo a una
 persona por tramo y admite a lo sumo tres en el local: una en el sillón
 y dos en espera.
 \subsection*{(a) Matriz de transición}
-\label{sec:org52778f8}
+\label{sec:orgb051d13}
 
 Se cuentan los clientes al final de cada tramo, después de que termine
 el posible corte y antes de las llegadas del siguiente. Por tanto, los
@@ -252,7 +253,7 @@ Desde / hacia & 0 & 1 & 2\\
 \end{tabular}
 \end{center}
 \subsection*{(b) Distribución a los 30 minutos}
-\label{sec:org609df15}
+\label{sec:org98dbfab}
 
 Al abrir, \(d_0=(0.5,0.5,0)\). En 30 minutos transcurren dos pasos:
 
@@ -266,7 +267,7 @@ Por ejemplo, la primera entrada de \(d_2\) es
 probabilidades de encontrar 0, 1 o 2 clientes son, respectivamente,
 \textbf{38,5 \%, 30,5 \% y 31 \%}.
 \subsection*{(c) Distribución a largo plazo}
-\label{sec:orgdbe2cd1}
+\label{sec:org54f3403}
 
 Desde cualquier estado se puede pasar a 1 y desde 1 se puede pasar a
 cualquiera. Por tanto, \(P^2\) es positiva y la cadena es regular.
@@ -280,15 +281,202 @@ Si \(\pi=(x_0,x_1,x_2)\), las columnas 0 y 2 de \(\pi P=\pi\) dan
 
 Al cabo de muchas horas, las probabilidades de encontrar 0, 1 o 2
 clientes son aproximadamente \textbf{19,0 \%, 28,6 \% y 52,4 \%}.
-\section*{Comprobación de los cálculos}
-\label{sec:org376a18f}
 
-Las operaciones con matrices se comprobaron en SBCL con fracciones
-exactas. La captura muestra las comprobaciones y los resultados.
+\clearpage
+\section*{Anexo. Cálculos paso a paso}
+\label{sec:orgf20beb3}
+\subsection*{Ejercicio 2. Distribuciones estacionarias}
+\label{sec:orgdd75ce1}
 
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=0.86\linewidth]{calculos-markov-isac.png}
-\caption{Salida de SBCL para los ejercicios 2, 31 y 9.}
-\end{figure}
+Cada columna de \(P\) da una ecuación de llegada en un paso. Se puede
+omitir una de ellas: como las probabilidades suman 1 antes y después
+del paso, si todas las demás se conservan, esa también se conserva.
+\subsubsection*{(c) Dos estados}
+\label{sec:org2d0e630}
+
+Con \(\pi=(x,y)\), se usa la columna 1 y luego se sustituye en la suma:
+
+\begin{align*}
+x &= \tfrac{7}{10}x+\tfrac{4}{10}y
+     \quad\Longrightarrow\quad 3x=4y,\\
+x+y &= \tfrac43 y+y=\tfrac73 y=1
+       \quad\Longrightarrow\quad y=\tfrac37,\qquad x=\tfrac47.
+\end{align*}
+\subsubsection*{(d) Tres estados}
+\label{sec:org528d72a}
+
+Con \(\pi=(x,y,z)\), se usan las columnas 1 y 2 de \(P\). Ambas
+corresponden al mismo paso:
+
+\begin{align*}
+x &= \tfrac9{10}x+\tfrac6{10}y
+     \quad\Longrightarrow\quad x=6y,\\
+y &= \tfrac2{10}y+\tfrac6{10}z
+     \quad\Longrightarrow\quad 8y=6z
+     \quad\Longrightarrow\quad y=\tfrac34z,\\
+1 &= x+y+z=6\cdot\tfrac34z+\tfrac34z+z=\tfrac{25}{4}z,\\
+z &= \tfrac4{25},\qquad y=\tfrac34\cdot\tfrac4{25}=\tfrac3{25},
+     \qquad x=6\cdot\tfrac3{25}=\tfrac{18}{25}.
+\end{align*}
+\subsubsection*{(g) Tres estados}
+\label{sec:org3573a95}
+
+Con \(\pi=(x,y,z)\), se usan las columnas 1 y 3:
+
+\begin{align*}
+x &= \tfrac8{10}x+\tfrac2{10}y
+     \quad\Longrightarrow\quad x=y,\\
+z &= \tfrac4{10}y+\tfrac7{10}z
+     \quad\Longrightarrow\quad 3z=4y,\\
+1 &= y+y+\tfrac43y=\tfrac{10}{3}y
+     \quad\Longrightarrow\quad y=x=\tfrac3{10},\qquad z=\tfrac25.
+\end{align*}
+\subsubsection*{(j) Cuatro estados}
+\label{sec:org0f29e5f}
+
+Con \(\pi=(x,y,z,t)\), se usan las columnas 4, 3 y 2 en ese orden
+para despejar todo en función de \(x\):
+
+\begin{align*}
+t &= \tfrac1{10}x,\\
+z &= \tfrac3{10}x+\tfrac7{10}z+t
+     \quad\Longrightarrow\quad \tfrac3{10}z=\tfrac4{10}x
+     \quad\Longrightarrow\quad z=\tfrac43x,\\
+y &= \tfrac1{10}x+\tfrac1{10}z=\tfrac7{30}x,\\
+1 &= x+\tfrac7{30}x+\tfrac43x+\tfrac1{10}x=\tfrac83x
+     \quad\Longrightarrow\quad x=\tfrac38,\\
+\pi &= \left(\tfrac38,\tfrac7{80},\tfrac12,\tfrac3{80}\right).
+\end{align*}
+
+\newpage
+\subsection*{Ejercicio 2. Matrices fundamentales}
+\label{sec:org1ff5714}
+
+Se resuelve \((I-Q)N=I\) por sustitución. Se escribe \(U,V,W\) para
+las filas de \(N\) y \(e_1,e_2,e_3\) para las filas de la identidad
+del tamaño correspondiente. Por ejemplo, \(a e_1+b e_2=(a,b)\) si hay
+dos columnas. Así se resuelven todas las columnas de \(N\) a la vez.
+\subsubsection*{(a) y (b)}
+\label{sec:orgb7323a5}
+
+En (a) solo queda el estado 2. La única entrada de \(N\) se obtiene de
+\((1-\tfrac45)N=1\), de donde \(N=(5)\). En (b) no hay estados
+transitorios: el sistema no tiene ecuaciones y \(N\) es de tamaño
+\(0\times 0\).
+\subsubsection*{(f) Estados 1 y 2}
+\label{sec:orgbb15664}
+
+Al multiplicar \((I-Q)N=I\) por 20 para quitar denominadores:
+
+\begin{align*}
+15U-V&=20e_1,\qquad -10U+14V=20e_2,\\
+V&=15U-20e_1,\\
+-10U+14(15U-20e_1)&=20e_2
+  \quad\Longrightarrow\quad 200U=280e_1+20e_2,\\
+U&=(\tfrac75,\tfrac1{10}),\qquad V=15U-20e_1=(1,\tfrac32).
+\end{align*}
+\subsubsection*{(h) Estados 1, 2 y 4}
+\label{sec:org61ecdc9}
+
+Al multiplicar el sistema por 10 se obtiene \(6U-2W=10e_1\),
+\(-U+2V-W=10e_2\) y \(-2U+9W=10e_3\). Se despeja \(W\) de la
+primera y se sustituye en la tercera:
+
+\begin{align*}
+W&=3U-5e_1,\\
+-2U+9(3U-5e_1)&=10e_3
+  \quad\Longrightarrow\quad 25U=45e_1+10e_3,\\
+U&=(\tfrac95,0,\tfrac25),\qquad W=3U-5e_1=(\tfrac25,0,\tfrac65),\\
+V&=5e_2+\tfrac12(U+W)=(\tfrac{11}{10},5,\tfrac45).
+\end{align*}
+\subsubsection*{(k) Estados 1, 3 y 4}
+\label{sec:org965a407}
+
+Al multiplicar el sistema por 10 se obtiene \(8U-4V-W=10e_1\),
+\(-2U+6V-W=10e_2\) y \(-U-2V+7W=10e_3\). Se resta la segunda
+ecuación de la primera para eliminar \(W\):
+
+\begin{align*}
+10U-10V&=10(e_1-e_2)
+  \quad\Longrightarrow\quad V=U-e_1+e_2,\\
+W&=8U-4V-10e_1=4U-6e_1-4e_2,\\
+-U-2(U-e_1+e_2)+7(4U-6e_1-4e_2)&=10e_3,\\
+25U&=40e_1+30e_2+10e_3
+  \quad\Longrightarrow\quad U=(\tfrac85,\tfrac65,\tfrac25),\\
+V&=(\tfrac35,\tfrac{11}{5},\tfrac25),\qquad
+W=(\tfrac25,\tfrac45,\tfrac85).
+\end{align*}
+
+\newpage
+\subsection*{Ejercicio 31. Laberinto}
+\label{sec:org99c9f5b}
+
+Se aplica la misma sustitución a \(N=I+QN\). Se escriben \(U,V,W,T\)
+para las filas de \(N\) correspondientes a B, C, D y E, en ese orden.
+La fila \(e_i\) cuenta una visita inicial a la habitación de partida:
+
+\begin{align*}
+U&=e_1+\tfrac12 V, & V&=e_2+\tfrac13(U+W+T),\\
+W&=e_3+V,          & T&=e_4+\tfrac12 V.
+\end{align*}
+
+Se sustituyen \(U,W,T\) en la ecuación de \(V\) y se despeja esa fila:
+
+\begin{align*}
+V &= e_2+\tfrac13(e_1+e_3+e_4+2V),\\
+V &= e_1+3e_2+e_3+e_4=(1,3,1,1),\\
+U &= (\tfrac32,\tfrac32,\tfrac12,\tfrac12),\qquad W=(1,3,2,1),\\
+T &= (\tfrac12,\tfrac32,\tfrac12,\tfrac32).
+\end{align*}
+
+Con estas filas se obtienen las cuatro respuestas. En (b) se resta la
+visita inicial; en (c) y (d) se multiplica por la probabilidad de tomar
+la puerta hacia la comida:
+
+\begin{align*}
+\text{(a)}\quad N_{DC}&=3,\\
+\text{(b)}\quad \sum_{j\in\{B,C,D,E\}}N_{Ej}-1
+  &= \tfrac12+\tfrac32+\tfrac12+\tfrac32-1=3,\\
+\text{(c)}\quad \Pr(\text{A desde C})&=N_{CB}\cdot\tfrac12=\tfrac12,\\
+\text{(d)}\quad \Pr(\text{F desde E})&=N_{EE}\cdot\tfrac12=\tfrac34.
+\end{align*}
+\subsection*{Ejercicio 9. Barbería}
+\label{sec:org3a354f0}
+
+\subsubsection*{Distribución tras dos pasos}
+\label{sec:org7d08662}
+
+Cada componente se obtiene multiplicando la distribución anterior por
+una columna de \(P\). En el orden de estados \((0,1,2)\), los dos
+productos son:
+
+\begin{align*}
+d_1&=\bigl(
+0.5\cdot0.7+0.5\cdot0.2,\;
+0.5\cdot0.2+0.5\cdot0.5,\;
+0.5\cdot0.1+0.5\cdot0.3\bigr)\\
+&=(0.45,0.35,0.20),\\[4pt]
+d_2&=\bigl(
+0.45\cdot0.7+0.35\cdot0.2,\\
+&\qquad 0.45\cdot0.2+0.35\cdot0.5+0.20\cdot0.2,\\
+&\qquad 0.45\cdot0.1+0.35\cdot0.3+0.20\cdot0.8\bigr)\\
+&=(0.385,0.305,0.310).
+\end{align*}
+\subsubsection*{Distribución estacionaria}
+\label{sec:orgf93b18b}
+
+Se escribe \(\pi=(x_0,x_1,x_2)\). Se toman las columnas 0 y 2 y se
+expresan \(x_1\) y \(x_2\) en función de \(x_0\):
+
+\begin{align*}
+x_0&=\tfrac7{10}x_0+\tfrac2{10}x_1
+      \quad\Longrightarrow\quad 3x_0=2x_1
+      \quad\Longrightarrow\quad x_1=\tfrac32x_0,\\
+x_2&=\tfrac1{10}x_0+\tfrac3{10}x_1+\tfrac8{10}x_2
+      \quad\Longrightarrow\quad 2x_2=x_0+3x_1,\\
+x_2&=\tfrac12(x_0+\tfrac92x_0)=\tfrac{11}{4}x_0,\\
+1&= x_0+x_1+x_2
+     =\left(1+\tfrac32+\tfrac{11}{4}\right)x_0=\tfrac{21}{4}x_0,\\
+x_0&=\tfrac4{21},\qquad x_1=\tfrac6{21},\qquad x_2=\tfrac{11}{21}.
+\end{align*}
 \end{document}
