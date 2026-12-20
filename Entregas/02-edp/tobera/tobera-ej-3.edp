@@ -23,7 +23,7 @@ fespace Sh(Ts,P1);
 fespace P0h(Ts,P0);
 Sh c, anterior, pie, ux, uy, rapidez, interior, queDibujar;
 
-// c=C/A. En la geometría del ejercicio 1, el foco (1,0.125) cae en la pared superior.
+// c=C/A. El vertido inicial se centra en el punto (1,0.125) del enunciado.
 func semilla=exp(-1000.*((x-1.)^2+(y-0.125)^2));
 int maxVertices=20000;
 int[int] bordes=[1,2,3,4];

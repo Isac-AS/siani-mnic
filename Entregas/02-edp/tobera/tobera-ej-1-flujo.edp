@@ -4,12 +4,14 @@
 include "getARGV.idp"
 verbosity=0;
 
-// Tobera de 2 m. Se divide por dos la fórmula para que la altura total máxima sea 0.5 m.
+// Subdivisiones de la malla de referencia, antes de darle forma de tobera.
 int nx=getARGV("-nx",96), ny=getARGV("-ny",48);
 // Así hay nodos en el eje y en las cinco secciones que se muestrean al final.
 assert(nx>=8 && ny>=4 && nx%4==0 && ny%2==0);
-real semiMax=0.25;
+real semiMax=0.5; // Semialtura máxima en las bocas, en metros.
+// Pared superior: y=H(x). Pared inferior: y=-H(x).
 func real H(real xx){return semiMax*(0.75+0.25*cos(pi*xx));}
+// Llevar el cuadrado unidad a 0 <= x <= 2 y de -H a H en cada sección.
 mesh Th=square(nx,ny,[2*x,(2*y-1)*H(2*x)],flags=3);
 
 // Bordes: paredes 1 y 3, salida 2, entrada 4. La entrada lleva un perfil parabólico.
