@@ -33,19 +33,33 @@ fespace Qh(Th,P1);
 Vh u,v,w,z,uo,vo;
 Qh p,q; // p: presión. q: función de prueba para la incomprensibilidad.
 
+// ==============================
+// Macros para la forma débil
+// ==============================
+// El delimitador // al final de cada macro cierra su definición.
 // Grad es el producto escalar de gradientes. Adv deriva f en la dirección (a,b).
 macro Grad(f,g) (dx(f)*dx(g)+dy(f)*dy(g)) //
 macro Adv(a,b,f) (a*dx(f)+b*dy(f)) //
 
+// ==============================
+// Resolución de Stokes
+// ==============================
 // Primero se resuelve Stokes (sin advección) para iniciar Newton.
-// La entrada tiene velocidad impuesta, las paredes son fijas y la salida es libre.
+// La integral reúne viscosidad, presión e incomprensibilidad, en ese orden.
+// on fija la velocidad en la entrada (4) y las paredes (1 y 3).
+// En la salida (2) se aplica la condición natural de la forma débil.
 solve stokes([u,v,p],[w,z,q],solver=UMFPACK)=
     int2d(Th)(nu*(Grad(u,w)+Grad(v,z))
               -p*(dx(w)+dy(z))-q*(dx(u)+dy(v)))
     + on(4,u=perfil,v=0.) + on(1,3,u=0.,v=0.);
 
+// ==============================
+// Linealización de Navier-Stokes
+// ==============================
+// problem define el sistema que se resuelve en cada iteración de Newton.
 // Newton: en la advección, Uo=(uo,vo) es la velocidad anterior.
 // Para cada componente f: (Uo · grad)f + (U · grad)fo - (Uo · grad)fo.
+// La segunda integral resta la advección evaluada con la velocidad anterior.
 problem navierStokes([u,v,p],[w,z,q],solver=UMFPACK)=
     int2d(Th,qforder=6)(nu*(Grad(u,w)+Grad(v,z))
         +(Adv(uo,vo,u)+Adv(u,v,uo))*w
