@@ -52,9 +52,9 @@ real nu=0.03;			// Viscosidad cinematica efectiva
 fespace Vh(Th,P2);
 fespace Qh(Th,P1);
 
-// u, v: componentes de la velocidad. w, z: funciones de prueba horizontal y vertical.
+// u, v: componentes de la velocidad. w, pruebaY: funciones de prueba horizontal y vertical.
 // uo, vo: velocidad de la iteración anterior de Newton.
-Vh u,v,w,z,uo,vo;
+Vh u,v,w,pruebaY,uo,vo;
 Qh p,q; // p: presión. q: función de prueba para la incomprensibilidad.
 
 // ==============================
@@ -74,9 +74,9 @@ macro Adv(a,b,f) (a*dx(f)+b*dy(f)) //
 // La integral reúne viscosidad, presión e incomprensibilidad, en ese orden.
 // on fija la velocidad en la entrada (4) y las paredes (1 y 3).
 // En la salida (2) se aplica la condición natural de la forma débil.
-solve stokes([u,v,p],[w,z,q],solver=UMFPACK)=
-    int2d(Th)(nu*(Grad(u,w)+Grad(v,z))
-              -p*(dx(w)+dy(z))-q*(dx(u)+dy(v)))
+solve stokes([u,v,p],[w,pruebaY,q],solver=UMFPACK)=
+    int2d(Th)(nu*(Grad(u,w)+Grad(v,pruebaY))
+              -p*(dx(w)+dy(pruebaY))-q*(dx(u)+dy(v)))
     + on(4,u=perfil,v=0.) + on(1,3,u=0.,v=0.);
 
 // ==============================
@@ -86,12 +86,12 @@ solve stokes([u,v,p],[w,z,q],solver=UMFPACK)=
 // Newton: en la advección, Uo=(uo,vo) es la velocidad anterior.
 // Para cada componente f: (Uo · grad)f + (U · grad)fo - (Uo · grad)fo.
 // La segunda integral resta la advección evaluada con la velocidad anterior.
-problem navierStokes([u,v,p],[w,z,q],solver=UMFPACK)=
-    int2d(Th,qforder=6)(nu*(Grad(u,w)+Grad(v,z))
+problem navierStokes([u,v,p],[w,pruebaY,q],solver=UMFPACK)=
+    int2d(Th,qforder=6)(nu*(Grad(u,w)+Grad(v,pruebaY))
         +(Adv(uo,vo,u)+Adv(u,v,uo))*w
-        +(Adv(uo,vo,v)+Adv(u,v,vo))*z
-        -p*(dx(w)+dy(z))-q*(dx(u)+dy(v)))
-    - int2d(Th,qforder=6)(Adv(uo,vo,uo)*w+Adv(uo,vo,vo)*z)
+        +(Adv(uo,vo,v)+Adv(u,v,vo))*pruebaY
+        -p*(dx(w)+dy(pruebaY))-q*(dx(u)+dy(v)))
+    - int2d(Th,qforder=6)(Adv(uo,vo,uo)*w+Adv(uo,vo,vo)*pruebaY)
     + on(4,u=perfil,v=0.) + on(1,3,u=0.,v=0.);
 
 // ==============================
@@ -190,7 +190,7 @@ real[int] exterior=ambiente(0,Sh), rhs(Sh.ndof);
 // ==============================
 // Al final se muestran en consola la media sobre toda la tobera y la media
 // sobre la boca de salida. La escala de colores es fija durante la animación.
-real area=int2d(Th)(1.), alturaSalida=int1d(Th,2)(1.);
+real areaTobera=int2d(Th)(1.), alturaSalida=int1d(Th,2)(1.);
 real[int] niveles=15.:0.25:25.;
 int cada=ceil(0.25/dt); // Un fotograma cada 0.25 s aproximadamente.
 
@@ -217,7 +217,7 @@ for(int i=0;i<=pasos;++i){
         T=Tin+theta;
         real t=i*dt;
         if(i==pasos)
-            cout<<"t="<<t<<" s: temperatura media="<<int2d(Th)(T)/area
+            cout<<"t="<<t<<" s: temperatura media="<<int2d(Th)(T)/areaTobera
                 <<" C; media de salida="<<int1d(Th,2)(T)/alturaSalida<<" C"<<endl;
         // La leyenda de ffglut está fija a la derecha: dejar margen tras la salida.
         plot(T,fill=true,value=true,viso=niveles,wait=i==pasos,
