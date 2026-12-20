@@ -14,13 +14,37 @@ al estado de partida y la columna \(j\) al de llegada.
 Cada fila suma 1.
 Si \(d\) es el vector fila de probabilidades iniciales, \(dP\) da
 las probabilidades tras un paso y \(dP^2\), tras dos.
-En el anexo se desarrollan paso a paso los sistemas y los productos.
+Los enunciados se han traducido del documento de la entrega. En el anexo
+se desarrollan paso a paso los sistemas y los productos.
 
 * Ejercicio 2. Clasificación de las matrices
 
-Se pide clasificar las doce matrices del enunciado y calcular el
-vector estacionario de las regulares o la matriz fundamental de las
-absorbentes.
+** Enunciado
+
+Clasificar cada una de las siguientes matrices de transición como
+regular, absorbente o ninguna de las dos. Para las regulares, calcular
+el vector fijo de probabilidades (distribución estacionaria). Para las
+absorbentes, calcular la matriz fundamental.
+
+\begin{equation*}
+\begin{array}{@{}l@{\qquad}l@{\qquad}l@{}}
+\text{(a)}\;\begin{pmatrix}1&0\\0.2&0.8\end{pmatrix} &
+\text{(b)}\;\begin{pmatrix}1&0\\0&1\end{pmatrix} &
+\text{(c)}\;\begin{pmatrix}0.7&0.3\\0.4&0.6\end{pmatrix} \\[1ex]
+\text{(d)}\;\begin{pmatrix}0.9&0&0.1\\0.6&0.2&0.2\\0&0.6&0.4\end{pmatrix} &
+\text{(e)}\;\begin{pmatrix}0.8&0&0.2\\0&1&0\\0.9&0&0.1\end{pmatrix} &
+\text{(f)}\;\begin{pmatrix}0.25&0.05&0.7\\0.5&0.3&0.2\\0&0&1\end{pmatrix} \\[1ex]
+\text{(g)}\;\begin{pmatrix}0.8&0.2&0\\0.2&0.4&0.4\\0&0.3&0.7\end{pmatrix} &
+\text{(h)}\;\begin{pmatrix}0.4&0&0.4&0.2\\0.1&0.8&0&0.1\\0&0&1&0\\0.2&0&0.7&0.1\end{pmatrix} &
+\text{(i)}\;\begin{pmatrix}0.8&0.2&0&0\\0.3&0.7&0&0\\0&0&0.9&0.1\\0&0&0.4&0.6\end{pmatrix} \\[1ex]
+\text{(j)}\;\begin{pmatrix}0.5&0.1&0.3&0.1\\1&0&0&0\\0.2&0.1&0.7&0\\0&0&1&0\end{pmatrix} &
+\text{(k)}\;\begin{pmatrix}0.2&0.3&0.4&0.1\\0&1&0&0\\0.2&0.3&0.4&0.1\\0.1&0.4&0.2&0.3\end{pmatrix} &
+\text{(l)}\;\begin{pmatrix}0.9&0&0.1&0\\0.1&0.6&0.1&0.2\\0.3&0&0.7&0\\0&0&0&1\end{pmatrix}
+\end{array}
+\end{equation*}
+
+\newpage
+** Resolución
 
 Una cadena es *regular* si alguna potencia \(P^m\) tiene todas sus
 entradas positivas. Esto significa que, con un mismo número de pasos,
@@ -56,7 +80,7 @@ se puede esperar en 1 antes de partir, de modo que \(P^3\) es positiva.
 En (e) y (l), quedarse en el estado absorbente impide que una potencia
 de \(P\) tenga todas sus entradas positivas.
 
-** Distribuciones estacionarias
+*** Distribuciones estacionarias
 
 Para obtener una ecuación por estado, se multiplica el vector \(\pi\)
 por la columna correspondiente de \(P\). Por ejemplo, en (c) se
@@ -72,7 +96,8 @@ tabla, junto con la condición de que la suma de las probabilidades sea
 | (g)      | \(0.2x_1=0.2x_2\), \(0.3x_3=0.4x_2\) | (3/10, 3/10, 2/5) |
 | (j)      | \(x_2=0.1(x_1+x_3)\), \(0.3x_3=0.3x_1+x_4\), \(x_4=0.1x_1\) | (30, 7, 40, 3) / 80 |
 
-** Matrices fundamentales
+\newpage
+*** Matrices fundamentales
 
 En una cadena absorbente, los estados que no absorben se llaman
 /transitorios/. La matriz \(Q\) se obtiene de \(P\) conservando solo
@@ -115,12 +140,37 @@ continuación. El mismo cálculo da las de (h) y (k).
 
 * Ejercicio 31. La rata en el laberinto
 
+** Enunciado
+
+Se suelta una rata en el laberinto de la figura 8.3. La rata recorre
+las habitaciones hasta que entra en una que contiene comida (A o F),
+donde se queda indefinidamente. En cada habitación sin comida, todas
+las puertas de salida son igual de probables.
+
+Esquema de la figura 8.3: cada letra representa una habitación y cada
+línea, una puerta.
+
+#+begin_example
+        D
+        |
+A---B---C---E---F
+#+end_example
+
+- (a) :: Si la rata empieza en D, ¿cuántas veces se espera que entre
+  en C antes de encontrar comida?
+- (b) :: Si la rata empieza en E, ¿cuántas entradas a habitaciones se
+  esperan antes de que entre en A o F?
+- (c) :: Si la rata empieza en C, ¿cuál es la probabilidad de que
+  encuentre la comida en A?
+- (d) :: Si la rata empieza en E, ¿cuál es la probabilidad de que
+  encuentre la comida en F?
+
+** Resolución
+
 Cada habitación es un estado y atravesar una puerta es un paso. A y
 F son absorbentes porque contienen comida. Desde B hay dos salidas
 (A y C); desde C, tres (B, D y E); desde D, una (C); y desde E, dos
-(C y F). Las salidas de cada habitación se eligen con igual
-probabilidad. Se pide calcular el número esperado de ciertas entradas
-y las probabilidades de encontrar comida en A o F.
+(C y F).
 
 En el orden \((B,C,D,E)\), las transiciones entre habitaciones sin
 comida y el resultado de resolver \((I-Q)N=I\) son:
@@ -157,16 +207,42 @@ empezar en \(i\), el primer paso da \(v_B=v_E=v_C/2\) y
   Para este cálculo sí cuenta la visita inicial a E, porque puede
   terminar en una salida directa hacia F.
 
-  \newpage
+\newpage
 * Ejercicio 9. La barbería
 
-Se pide construir la cadena del número de clientes, hallar la
-distribución a los 30 minutos y calcular la distribución a largo
-plazo. Un paso dura 15 minutos. El barbero atiende como máximo a una
-persona por tramo y admite a lo sumo tres en el local: una en el sillón
-y dos en espera.
+** Enunciado
 
-** (a) Matriz de transición
+Un barbero puede cortar el pelo a una persona cada 15 minutos. Trabaja
+solo y no descansa si hay clientes esperando. Para evitar esperas largas,
+no permite que haya más de dos personas esperando a la vez. Con esta
+política observa que nadie se va de la barbería sin cortarse el pelo.
+
+El número de clientes que llegan en cualquier intervalo de 15 minutos
+sigue esta distribución:
+
+| Número de llegadas |   0 |   1 |   2 |   3 | 4 o más |
+|--------------------+-----+-----+-----+-----+---------|
+| Probabilidad       | 0.2 | 0.5 | 0.2 | 0.1 |       0 |
+
+Si hay alguna llegada en el intervalo, la primera se produce al
+comienzo del intervalo.
+
+- (a) :: Construir la matriz de transición de una cadena de Markov
+  cuyos estados representen el número de clientes en la barbería.
+- (b) :: Al llegar el barbero por la mañana, no hay ningún cliente
+  esperando con probabilidad 0.5 y hay uno esperando con probabilidad
+  0.5. ¿Qué distribución del número de clientes se espera 30 minutos
+  después de abrir la barbería?
+- (c) :: Después de muchas horas de trabajo, ¿qué distribución
+  aproximada del número de clientes se puede esperar?
+
+** Resolución
+
+Un paso dura 15 minutos. El barbero atiende como máximo a una persona
+por tramo y admite a lo sumo tres en el local: una en el sillón y dos
+en espera.
+
+*** (a) Matriz de transición
 
 Se cuentan los clientes al final de cada tramo, después de que termine
 el posible corte y antes de las llegadas del siguiente. Por tanto, los
@@ -192,7 +268,8 @@ probabilidad \(0.2+0.1=0.3\). Así se obtiene \(P\):
 | 1             | 0.2 | 0.5 | 0.3 |
 | 2             |   0 | 0.2 | 0.8 |
 
-** (b) Distribución a los 30 minutos
+\newpage
+*** (b) Distribución a los 30 minutos
 
 Al abrir, \(d_0=(0.5,0.5,0)\). En 30 minutos transcurren dos pasos:
 
@@ -206,7 +283,7 @@ Por ejemplo, la primera entrada de \(d_2\) es
 probabilidades de encontrar 0, 1 o 2 clientes son, respectivamente,
 *38,5 %, 30,5 % y 31 %*.
 
-** (c) Distribución a largo plazo
+*** (c) Distribución a largo plazo
 
 Desde cualquier estado se puede pasar a 1 y desde 1 se puede pasar a
 cualquiera. Por tanto, \(P^2\) es positiva y la cadena es regular.
