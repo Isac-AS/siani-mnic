@@ -19,12 +19,21 @@ real uMaxEntrada=3., semiEntrada=H(0.);
 func perfil=uMaxEntrada*(1.-(y/semiEntrada)^2);
 real nu=0.03; // Viscosidad cinemática efectiva (m²/s), no molecular.
 
-// Taylor-Hood: velocidad cuadrática (P2) y presión lineal (P1).
+// ==============================
+// Espacios de elementos finitos
+// ==============================
+// Par de Taylor-Hood: combinación estable para velocidad y presión.
+// P2: polinomios de grado 2, con nodos en vértices y puntos medios de aristas.
+// P1: polinomios de grado 1, con nodos solo en los vértices.
 fespace Vh(Th,P2);
 fespace Qh(Th,P1);
+
+// u, v: componentes de la velocidad. w, z: funciones de prueba.
+// uo, vo: velocidad de la iteración anterior de Newton.
 Vh u,v,w,z,uo,vo;
-Qh p,q;
-// Grad es un producto de gradientes; Adv deriva f en la dirección (a,b).
+Qh p,q; // p: presión. q: función de prueba para la incomprensibilidad.
+
+// Grad es el producto escalar de gradientes. Adv deriva f en la dirección (a,b).
 macro Grad(f,g) (dx(f)*dx(g)+dy(f)*dy(g)) //
 macro Adv(a,b,f) (a*dx(f)+b*dy(f)) //
 
