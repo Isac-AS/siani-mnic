@@ -14,7 +14,7 @@ al estado de partida y la columna \(j\) al de llegada.
 Cada fila suma 1.
 Si \(d\) es el vector fila de probabilidades iniciales, \(dP\) da
 las probabilidades tras un paso y \(dP^2\), tras dos.
-En el [[#anexo-calculos][anexo]] se desarrollan paso a paso los sistemas y los productos.
+En el anexo se desarrollan paso a paso los sistemas y los productos.
 
 * Ejercicio 2. Clasificación de las matrices
 
@@ -224,9 +224,6 @@ clientes son aproximadamente *19,0 %, 28,6 % y 52,4 %*.
 \clearpage
 
 * Anexo. Cálculos paso a paso
-:PROPERTIES:
-:CUSTOM_ID: anexo-calculos
-:END:
 
 ** Ejercicio 2. Distribuciones estacionarias
 
