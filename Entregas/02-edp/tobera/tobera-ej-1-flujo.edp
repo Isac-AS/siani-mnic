@@ -1,23 +1,49 @@
 // Ejercicio 1: Navier-Stokes estacionario e incompresible.
 // Ejecutar desde el directorio de resultados: FreeFem++ /ruta/tobera-ej-1-flujo.edp
 // Añadir -nw para calcular sin ventana.
+// Include para leer subdivisiones por parametro
 include "getARGV.idp"
 verbosity=0;
 
-// Subdivisiones de la malla de referencia, antes de darle forma de tobera.
-int nx=getARGV("-nx",96), ny=getARGV("-ny",48);
-// Así hay nodos en el eje y en las cinco secciones que se muestrean al final.
-assert(nx>=8 && ny>=4 && nx%4==0 && ny%2==0);
-real semiMax=0.5; // Semialtura máxima en las bocas, en metros.
-// Pared superior: y=H(x). Pared inferior: y=-H(x).
-func real H(real xx){return semiMax*(0.75+0.25*cos(pi*xx));}
-// Llevar el cuadrado unidad a 0 <= x <= 2 y de -H a H en cada sección.
-mesh Th=square(nx,ny,[2*x,(2*y-1)*H(2*x)],flags=3);
+// ==============================
+// Determinacion de subdivisiones
+// ==============================
+// Lectura de las subdivisiones, con las subdivisiones por defecto
+int nx=getARGV("-nx",128);
+int ny=getARGV("-ny",48);
+// Fuerza a que no haya mallas demasiado gruesas
+assert(nx>=8 && ny>=4 && nx%4==0);
 
-// Bordes: paredes 1 y 3, salida 2, entrada 4. La entrada lleva un perfil parabólico.
-real uMaxEntrada=3., semiEntrada=H(0.);
+
+// ==============================
+// Creacion de la malla
+// ==============================
+// Pared superior: y=H(x). Pared inferior: y=-H(x).
+func real H(real xx){return 0.375+0.125*sin(pi*(xx+0.5));}
+
+// Bordes
+border inferior(t=0,2) { x=t;   y=-H(t);         label=1; }
+border salida(t=0,1)   { x=2;   y=(2*t-1)*H(2.); label=2; }
+border superior(t=0,2) { x=2-t; y=H(2-t);        label=3; }
+border entrada(t=0,1)  { x=0;   y=(1-2*t)*H(0.); label=4; }
+
+mesh Th = buildmesh(inferior(nx) + salida(ny) + superior(nx) + entrada(ny),
+                    fixedborder=true);
+// Visualizacion de la malla
+plot(Th, wait=true, cmm="Malla de la tobera");
+
+
+// ==============================
+// Entrada de aire y viscosidad
+// ==============================
+real uMaxEntrada=3.;		// Velocidad maxima de entrada
+real semiEntrada=H(0.);		// Distancia del eje a la pared de entrada (0.5m)
+
+// Velocidad horizontal segun la altura y. Vale 3m/s en el centro y baja de
+// forma parabolica hasta 0 en ambas paredes.
 func perfil=uMaxEntrada*(1.-(y/semiEntrada)^2);
-real nu=0.03; // Viscosidad cinemática efectiva (m²/s), no molecular.
+real nu=0.03;			// Viscosidad cinematica efectiva
+
 
 // ==============================
 // Espacios de elementos finitos
@@ -28,7 +54,7 @@ real nu=0.03; // Viscosidad cinemática efectiva (m²/s), no molecular.
 fespace Vh(Th,P2);
 fespace Qh(Th,P1);
 
-// u, v: componentes de la velocidad. w, z: funciones de prueba.
+// u, v: componentes de la velocidad. w, z: funciones de prueba horizontal y vertical.
 // uo, vo: velocidad de la iteración anterior de Newton.
 Vh u,v,w,z,uo,vo;
 Qh p,q; // p: presión. q: función de prueba para la incomprensibilidad.
@@ -36,15 +62,17 @@ Qh p,q; // p: presión. q: función de prueba para la incomprensibilidad.
 // ==============================
 // Macros para la forma débil
 // ==============================
-// El delimitador // al final de cada macro cierra su definición.
-// Grad es el producto escalar de gradientes. Adv deriva f en la dirección (a,b).
+// Definicion de macros que realizan una sustitucion de codigo frecuente
+// Grad es el producto escalar de gradientes.
 macro Grad(f,g) (dx(f)*dx(g)+dy(f)*dy(g)) //
+// Adv deriva f en la dirección (a,b).
 macro Adv(a,b,f) (a*dx(f)+b*dy(f)) //
 
 // ==============================
 // Resolución de Stokes
 // ==============================
 // Primero se resuelve Stokes (sin advección) para iniciar Newton.
+// Se resuelve stokes una vez y se guarda la solucion en u, v y p.
 // La integral reúne viscosidad, presión e incomprensibilidad, en ese orden.
 // on fija la velocidad en la entrada (4) y las paredes (1 y 3).
 // En la salida (2) se aplica la condición natural de la forma débil.
@@ -97,36 +125,14 @@ assert(cambio<=tolerancia);
 // ==============================
 // Comparar el caudal de entrada con el del perfil parabólico y con el de salida.
 // N apunta hacia fuera: se cambia el signo en la entrada para dar el caudal entrante.
+// En 2D el caudal es volumétrico por unidad de profundidad: m³/s por metro.
 real qTeorico=(4./3.)*semiEntrada*uMaxEntrada;
 real qEntrada=-int1d(Th,4)(u*N.x+v*N.y);
 real qSalida=int1d(Th,2)(u*N.x+v*N.y);
 assert(abs(qEntrada-qTeorico)<1.e-9 && abs(qSalida-qEntrada)<1.e-8);
-cout<<"Caudal de entrada y salida (m2/s): "<<qEntrada<<" "<<qSalida<<endl;
+cout<<endl<<"Caudal de entrada (m2/s): "<<qEntrada<<endl;
+cout<<"Caudal de salida (m2/s): "<<qSalida<<endl;
 cout<<"Velocidad axial en el centro de la garganta (m/s): "<<u(1.,0.)<<endl;
-
-// ==============================
-// Guardado del campo de velocidad
-// ==============================
-// Los ejercicios 2 y 3 leen la malla y los vectores de coeficientes P2 de u y v.
-savemesh(Th,"tobera-flujo.msh");
-ofstream campo("tobera-flujo-p2.txt");
-campo.precision(17);
-campo<<u[]<<endl<<v[]<<endl;
-
-// ==============================
-// Guardado de perfiles de velocidad
-// ==============================
-// Muestrear u y v entre las dos paredes en cinco secciones, de x=0 a x=2 m.
-ofstream perfiles("tobera-flujo-perfiles.tsv");
-perfiles.precision(12);
-perfiles<<"x_m\ty_m\tu_m_s\tv_m_s"<<endl;
-for(int s=0;s<=4;++s){
-    real xx=s/2.;
-    for(int j=-40;j<=40;++j){
-        real yy=H(xx)*j/40.;
-        perfiles<<xx<<"\t"<<yy<<"\t"<<u(xx,yy)<<"\t"<<v(xx,yy)<<endl;
-    }
-}
 
 // ==============================
 // Visualización final
