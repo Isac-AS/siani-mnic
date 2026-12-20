@@ -1,0 +1,34 @@
+* Enunciado campus
+Encontrar con Simulación Monte Carlo el máximo global de la función:
+f=x+y
+
+siendo
+x4-2x2-y <= 0    ,  y <= 0
+
+y hacer dos ejercicios de los seis del adjunto.
+
+se entregará código comentando las lineas principales relacionado con
+el metodo implementado , y un pdf con
+capturas de pantalla de entrada y de salida de resultados ejecutando
+el código
+
+* Contenido del adjunto
+
+Ejercicios seleccionados de la [[file:enunciado-elegir-dos-ejercicios-de-optimizacion.pdf][página 1 del PDF adjunto]].
+
+** Ejercicio 1. Función de Himmelblau
+
+Usar simulación Monte Carlo para minimizar
+\[
+f(x,y) = (x^2 + y - 11)^2 + (x + y^2 - 7)^2
+\]
+en el dominio \(-5 \le x \le 5\), \(-5 \le y \le 5\).
+Localizar los cuatro puntos distintos en los que se alcanza el mínimo global.
+
+** Ejercicio 2. Restricción de igualdad
+
+Usar simulación Monte Carlo para maximizar
+\[
+f(x,y,z) = xyz
+\]
+sujeto a \(x^2 + y^2 + z^2 = 1\), con \(x,y,z \ge 0\).
