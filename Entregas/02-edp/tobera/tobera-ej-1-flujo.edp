@@ -68,22 +68,35 @@ problem navierStokes([u,v,p],[w,z,q],solver=UMFPACK)=
     - int2d(Th,qforder=6)(Adv(uo,vo,uo)*w+Adv(uo,vo,vo)*z)
     + on(4,u=perfil,v=0.) + on(1,3,u=0.,v=0.);
 
-// Parar cuando el cambio máximo en los nodos sea pequeño. Newton no avanza en tiempo.
+// ==============================
+// Iteraciones de Newton
+// ==============================
+// Se parte de la solución de Stokes y se busca un flujo estacionario.
+// Se admiten hasta 20 iteraciones. Se exige un cambio nodal menor o igual a la tolerancia.
 Vh rapidez;
 real cambio=1., tolerancia=1.e-9;
 for(int iter=0;iter<20 && cambio>tolerancia;++iter){
+    // Copiar la velocidad actual para linealizar la advección.
     uo=u; vo=v;
+    // Resolver el sistema linealizado y actualizar u, v y p.
     navierStokes;
+    // Medir el máximo cambio absoluto entre componentes y nodos P2.
     uo[]-=u[]; vo[]-=v[];
     cambio=max(uo[].linfty,vo[].linfty);
     cout<<"Newton "<<iter+1<<": cambio maximo de velocidad = "<<cambio<<" m/s"<<endl;
+
+    // Calcular el módulo de la velocidad y mostrar las iteraciones intermedias.
     rapidez=sqrt(u*u+v*v);
     if(cambio>tolerancia)
         plot(rapidez,fill=true,value=true,wait=false,cmm="Newton: iteracion "+(iter+1)+". Rapidez (m/s)");
 }
 assert(cambio<=tolerancia);
 
-// Comprobar el caudal de entrada y que por la salida pasa el mismo caudal.
+// ==============================
+// Comprobación del caudal y velocidad en la garganta
+// ==============================
+// Comparar el caudal de entrada con el del perfil parabólico y con el de salida.
+// N apunta hacia fuera: se cambia el signo en la entrada para dar el caudal entrante.
 real qTeorico=(4./3.)*semiEntrada*uMaxEntrada;
 real qEntrada=-int1d(Th,4)(u*N.x+v*N.y);
 real qSalida=int1d(Th,2)(u*N.x+v*N.y);
@@ -91,13 +104,19 @@ assert(abs(qEntrada-qTeorico)<1.e-9 && abs(qSalida-qEntrada)<1.e-8);
 cout<<"Caudal de entrada y salida (m2/s): "<<qEntrada<<" "<<qSalida<<endl;
 cout<<"Velocidad axial en el centro de la garganta (m/s): "<<u(1.,0.)<<endl;
 
-// Los ejercicios 2 y 3 leen esta malla y los vectores P2 de velocidad.
+// ==============================
+// Guardado del campo de velocidad
+// ==============================
+// Los ejercicios 2 y 3 leen la malla y los vectores de coeficientes P2 de u y v.
 savemesh(Th,"tobera-flujo.msh");
 ofstream campo("tobera-flujo-p2.txt");
 campo.precision(17);
 campo<<u[]<<endl<<v[]<<endl;
 
-// Valores de u y v en cinco secciones, desde la entrada hasta la salida.
+// ==============================
+// Guardado de perfiles de velocidad
+// ==============================
+// Muestrear u y v entre las dos paredes en cinco secciones, de x=0 a x=2 m.
 ofstream perfiles("tobera-flujo-perfiles.tsv");
 perfiles.precision(12);
 perfiles<<"x_m\ty_m\tu_m_s\tv_m_s"<<endl;
@@ -109,5 +128,8 @@ for(int s=0;s<=4;++s){
     }
 }
 
-// Mostrar el resultado final hasta que se cierre la ventana.
+// ==============================
+// Visualización final
+// ==============================
+// Mostrar la rapidez del flujo convergido y esperar a que el usuario continúe.
 plot(rapidez,fill=true,value=true,wait=true,cmm="Flujo estacionario: rapidez (m/s)");
