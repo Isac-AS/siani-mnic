@@ -43,7 +43,8 @@ La tobera mide 2 m de largo. Sus paredes están en \(y=\pm H(x)\), con
 \[
 H(x)=0{,}375+0{,}125\sin\bigl(\pi(x+0{,}5)\bigr),\quad 0\le x\le 2.
 \]
-La altura es de 1 m en las bocas y de 0,50 m en la garganta (\(x=1\) m).
+Los 0,50 m del enunciado corresponden a la semialtura máxima \(H\).
+La altura total es de 1 m en las bocas y 0,50 m en la garganta (\(x=1\) m).
 Con =buildmesh= se genera la malla triangular =Th= desde los bordes.
 
 Para la velocidad \(\mathbf u=(u,v)\) y la presión dividida por la
@@ -213,6 +214,12 @@ de profundidad es de \(2{,}00\,\mathrm{m^2/s}\) en ambas bocas,
 como se espera para el flujo incompresible. Newton alcanza la
 tolerancia en cinco iteraciones.
 
+Para comprobar los dos decimales en la garganta, se duplicaron las
+subdivisiones de los bordes: de 128 a 256 por pared y de 48 a 96 por boca.
+La velocidad axial en \((1,0)\) pasó de 5,20766 a 5,20796 m/s. Ambos
+valores redondean a 5,21 m/s. Esta comparación comprueba la sensibilidad
+a la malla en ese punto, que la tolerancia de Newton no mide.
+
 #+caption: Rapidez del flujo una vez alcanzada la convergencia.
 #+attr_org: :width 720
 #+attr_latex: :width 0.88\linewidth
@@ -288,11 +295,16 @@ inicial. Los valores inferiores a \(10^{-9}A\) se dibujan con el
 límite inferior de la escala.
 
 Alrededor de los 7 s solo se aprecian trazas cerca de la esquina
-superior de la salida. Con el primer remallado programado a 0,10 s,
-el máximo cruza el umbral entre 7,32952 y 7,333 s. La simulación
-requiere como máximo 2394 vértices, frente a los 20 000 permitidos.
-El tiempo de unos 7,33 s corresponde al umbral elegido y no a la
-desaparición exacta del contaminante.
+superior de la salida. Para reproducir las figuras, se programa el
+primer remallado a 0,10 s y se deja un intervalo de al menos 0,15 s entre
+remallados. El máximo cruza el umbral entre 7,32952 y 7,333 s y la malla
+usa como máximo 2394 vértices, frente a los 20 000 permitidos. Si se
+programa el primer remallado a 0,15 s, el cruce se obtiene hacia 7,30 s.
+
+El enunciado no fija un umbral de concentración. Se adopta \(C\le 1\)
+en todo el dominio, equivalente a \(C/A\le 10^{-8}\), para dar un tiempo
+operativo de unos 7,33 s. Ese tiempo no significa que la concentración
+sea exactamente nula.
 
 #+caption: Vertido inicial cerca de la parte superior de la garganta.
 #+attr_org: :width 720
