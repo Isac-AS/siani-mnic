@@ -225,6 +225,9 @@ clientes son aproximadamente *19,0 %, 28,6 % y 52,4 %*.
 
 * Anexo. Cálculos paso a paso
 
+Se reproduce la matriz de transición del enunciado antes de cada cálculo
+del ejercicio 2 y se identifica con la letra de su apartado.
+
 ** Ejercicio 2. Distribuciones estacionarias
 
 Cada columna de \(P\) da una ecuación de llegada en un paso. Se puede
@@ -233,6 +236,12 @@ del paso, si todas las demás se conservan, esa también se conserva.
 
 *** (c) Dos estados
 
+\[
+C=\begin{pmatrix}
+0.7 & 0.3\\
+0.4 & 0.6
+\end{pmatrix}.
+\]
 Con \(\pi=(x,y)\), se usa la columna 1 y luego se sustituye en la suma:
 
 \begin{align*}
@@ -244,8 +253,15 @@ x+y &= \tfrac43 y+y=\tfrac73 y=1
 
 *** (d) Tres estados
 
-Con \(\pi=(x,y,z)\), se usan las columnas 1 y 2 de \(P\). Ambas
-corresponden al mismo paso:
+\[
+D=\begin{pmatrix}
+0.9 & 0   & 0.1\\
+0.6 & 0.2 & 0.2\\
+0   & 0.6 & 0.4
+\end{pmatrix}.
+\]
+
+Con \(\pi=(x,y,z)\), se usan las columnas 1 y 2 de \(D\):
 
 \begin{align*}
 x &= \tfrac9{10}x+\tfrac6{10}y
@@ -260,6 +276,13 @@ z &= \tfrac4{25},\qquad y=\tfrac34\cdot\tfrac4{25}=\tfrac3{25},
 
 *** (g) Tres estados
 
+\[
+G=\begin{pmatrix}
+0.8 & 0.2 & 0\\
+0.2 & 0.4 & 0.4\\
+0   & 0.3 & 0.7
+\end{pmatrix}.
+\]
 Con \(\pi=(x,y,z)\), se usan las columnas 1 y 3:
 
 \begin{align*}
@@ -271,8 +294,18 @@ z &= \tfrac4{10}y+\tfrac7{10}z
      \quad\Longrightarrow\quad y=x=\tfrac3{10},\qquad z=\tfrac25.
 \end{align*}
 
+\newpage
+
 *** (j) Cuatro estados
 
+\[
+J=\begin{pmatrix}
+0.5 & 0.1 & 0.3 & 0.1\\
+1   & 0   & 0   & 0\\
+0.2 & 0.1 & 0.7 & 0\\
+0   & 0   & 1   & 0
+\end{pmatrix}.
+\]
 Con \(\pi=(x,y,z,t)\), se usan las columnas 4, 3 y 2 en ese orden
 para despejar todo en función de \(x\):
 
@@ -287,23 +320,49 @@ y &= \tfrac1{10}x+\tfrac1{10}z=\tfrac7{30}x,\\
 \pi &= \left(\tfrac38,\tfrac7{80},\tfrac12,\tfrac3{80}\right).
 \end{align*}
 
-\newpage
 ** Ejercicio 2. Matrices fundamentales
 
-Se resuelve \((I-Q)N=I\) por sustitución. Se escribe \(U,V,W\) para
-las filas de \(N\) y \(e_1,e_2,e_3\) para las filas de la identidad
-del tamaño correspondiente. Por ejemplo, \(a e_1+b e_2=(a,b)\) si hay
-dos columnas. Así se resuelven todas las columnas de \(N\) a la vez.
+La entrada \(N_{ij}\) es el número esperado de visitas al estado
+transitorio \(j\) si se parte de \(i\). Si \(i=j\), se cuenta la visita inicial.
+Primero se toma el bloque \(Q\) de la matriz original conservando solo
+las filas y columnas de los estados transitorios. Después se resuelve
+\((I-Q)N=I\). Se escribe \(U,V,W\) para las filas de \(N\) y \(e_i\)
+para la fila \(i\) de la identidad del tamaño correspondiente.
 
 *** (a) y (b)
 
-En (a) solo queda el estado 2. La única entrada de \(N\) se obtiene de
-\((1-\tfrac45)N=1\), de donde \(N=(5)\). En (b) no hay estados
-transitorios: el sistema no tiene ecuaciones y \(N\) es de tamaño
-\(0\times 0\).
+\[
+A=\begin{pmatrix}
+1   & 0\\
+0.2 & 0.8
+\end{pmatrix},
+\qquad
+B=\begin{pmatrix}
+1 & 0\\
+0 & 1
+\end{pmatrix}.
+\]
+
+En (a) se quitan la fila y la columna 1, que corresponden al estado
+absorbente. Queda \(Q=(0.8)\), así que \((1-0.8)N=1\) y \(N=(5)\).
+En (b) ambos estados son absorbentes: no hay ecuaciones y \(N\) es de
+tamaño \(0\times 0\).
 
 *** (f) Estados 1 y 2
 
+Se quitan la fila y la columna 3, que corresponden al estado absorbente:
+\[
+F=\begin{pmatrix}
+0.25 & 0.05 & 0.7\\
+0.5  & 0.3  & 0.2\\
+0    & 0    & 1
+\end{pmatrix},
+\qquad
+Q=\begin{pmatrix}
+0.25 & 0.05\\
+0.5  & 0.3
+\end{pmatrix}.
+\]
 Al multiplicar \((I-Q)N=I\) por 20 para quitar denominadores:
 
 \begin{align*}
@@ -314,11 +373,41 @@ V&=15U-20e_1,\\
 U&=(\tfrac75,\tfrac1{10}),\qquad V=15U-20e_1=(1,\tfrac32).
 \end{align*}
 
+\newpage
+
 *** (h) Estados 1, 2 y 4
 
-Al multiplicar el sistema por 10 se obtiene \(6U-2W=10e_1\),
-\(-U+2V-W=10e_2\) y \(-2U+9W=10e_3\). Se despeja \(W\) de la
-primera y se sustituye en la tercera:
+El estado 3 es absorbente. Al quitar su fila y su columna de \(H\),
+se obtiene el bloque \(Q\), en el orden \((1,2,4)\):
+\[
+H=\begin{pmatrix}
+0.4 & 0   & 0.4 & 0.2\\
+0.1 & 0.8 & 0   & 0.1\\
+0   & 0   & 1   & 0\\
+0.2 & 0   & 0.7 & 0.1
+\end{pmatrix},
+\qquad
+Q=\begin{pmatrix}
+0.4 & 0   & 0.2\\
+0.1 & 0.8 & 0.1\\
+0.2 & 0   & 0.1
+\end{pmatrix}.
+\]
+
+Para formar \(I-Q\), se resta cada entrada de \(Q\) de la casilla
+correspondiente de la identidad. Al multiplicar por 10 para quitar los
+decimales, el sistema queda así:
+\begin{equation*}
+\underbrace{\begin{pmatrix}
+ 6 & 0 & -2\\
+-1 & 2 & -1\\
+-2 & 0 &  9
+\end{pmatrix}}_{10(I-Q)}
+\begin{pmatrix}U\\V\\W\end{pmatrix}
+=10\begin{pmatrix}e_1\\e_2\\e_3\end{pmatrix}.
+\end{equation*}
+La primera fila da \(6U-2W=10e_1\). Se despeja \(W\) de esa ecuación y
+se sustituye en la tercera; la segunda sirve para hallar \(V\):
 
 \begin{align*}
 W&=3U-5e_1,\\
@@ -328,8 +417,26 @@ U&=(\tfrac95,0,\tfrac25),\qquad W=3U-5e_1=(\tfrac25,0,\tfrac65),\\
 V&=5e_2+\tfrac12(U+W)=(\tfrac{11}{10},5,\tfrac45).
 \end{align*}
 
+Por ejemplo, la tercera entrada de \(U\) es \(2/5\): si se parte del
+estado 1, se esperan \(2/5\) visitas al estado 4 antes de la absorción.
+
 *** (k) Estados 1, 3 y 4
 
+Se quitan la fila y la columna 2, que corresponden al estado absorbente:
+\[
+K=\begin{pmatrix}
+0.2 & 0.3 & 0.4 & 0.1\\
+0   & 1   & 0   & 0\\
+0.2 & 0.3 & 0.4 & 0.1\\
+0.1 & 0.4 & 0.2 & 0.3
+\end{pmatrix},
+\qquad
+Q=\begin{pmatrix}
+0.2 & 0.4 & 0.1\\
+0.2 & 0.4 & 0.1\\
+0.1 & 0.2 & 0.3
+\end{pmatrix}.
+\]
 Al multiplicar el sistema por 10 se obtiene \(8U-4V-W=10e_1\),
 \(-2U+6V-W=10e_2\) y \(-U-2V+7W=10e_3\). Se resta la segunda
 ecuación de la primera para eliminar \(W\):
