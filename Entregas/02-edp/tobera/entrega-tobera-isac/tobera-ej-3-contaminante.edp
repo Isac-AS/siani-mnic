@@ -1,0 +1,290 @@
+// Ejercicio 3: arrastre, difusión y reacción de un contaminante.
+// Cada ejercicio calcula su propia malla y velocidad antes del transporte.
+// Añadir -nw para calcular sin ventana.
+
+// Include para leer subdivisiones por parametro
+include "getARGV.idp"
+verbosity=0;
+
+// ==============================
+// Determinacion de subdivisiones
+// ==============================
+// Lectura de las subdivisiones, con las subdivisiones por defecto
+int nx=getARGV("-nx",128);
+int ny=getARGV("-ny",48);
+// Fuerza a que no haya mallas demasiado gruesas
+assert(nx>=8 && ny>=4 && nx%4==0);
+
+
+// ==============================
+// Creacion de la malla
+// ==============================
+// Pared superior: y=H(x). Pared inferior: y=-H(x).
+func real H(real xx){return 0.375+0.125*sin(pi*(xx+0.5));}
+
+// Bordes
+border inferior(t=0,2) { x=t;   y=-H(t);         label=1; }
+border salida(t=0,1)   { x=2;   y=(2*t-1)*H(2.); label=2; }
+border superior(t=0,2) { x=2-t; y=H(2-t);        label=3; }
+border entrada(t=0,1)  { x=0;   y=(1-2*t)*H(0.); label=4; }
+
+mesh Th = buildmesh(inferior(nx) + salida(ny) + superior(nx) + entrada(ny),
+                    fixedborder=true);
+
+// ==============================
+// Entrada de aire y viscosidad
+// ==============================
+real uMaxEntrada=3.;		// Velocidad maxima de entrada
+real semiEntrada=H(0.);		// Distancia del eje a la pared de entrada (0.5m)
+
+// Velocidad horizontal segun la altura y. Vale 3m/s en el centro y baja de
+// forma parabolica hasta 0 en ambas paredes.
+func perfil=uMaxEntrada*(1.-(y/semiEntrada)^2);
+real nu=0.03;			// Viscosidad cinematica efectiva
+
+
+// ==============================
+// Espacios de elementos finitos
+// ==============================
+// Par de Taylor-Hood: combinación estable para velocidad y presión.
+// P2: polinomios de grado 2, con nodos en vértices y puntos medios de aristas.
+// P1: polinomios de grado 1, con nodos solo en los vértices.
+fespace Vh(Th,P2);
+fespace Qh(Th,P1);
+
+// u, v: componentes de la velocidad. w, pruebaY: funciones de prueba horizontal y vertical.
+// uo, vo: velocidad de la iteración anterior de Newton.
+Vh u,v,w,pruebaY,uo,vo;
+Qh p,q; // p: presión. q: función de prueba para la incomprensibilidad.
+
+// ==============================
+// Macros para la forma débil
+// ==============================
+// Definicion de macros que realizan una sustitucion de codigo frecuente
+// Grad es el producto escalar de gradientes.
+macro Grad(f,g) (dx(f)*dx(g)+dy(f)*dy(g)) //
+// Adv deriva f en la dirección (a,b).
+macro Adv(a,b,f) (a*dx(f)+b*dy(f)) //
+
+// ==============================
+// Resolución de Stokes
+// ==============================
+// Primero se resuelve Stokes (sin advección) para iniciar Newton.
+// Se resuelve stokes una vez y se guarda la solucion en u, v y p.
+// La integral reúne viscosidad, presión e incomprensibilidad, en ese orden.
+// on fija la velocidad en la entrada (4) y las paredes (1 y 3).
+// En la salida (2) se aplica la condición natural de la forma débil.
+solve stokes([u,v,p],[w,pruebaY,q],solver=UMFPACK)=
+    int2d(Th)(nu*(Grad(u,w)+Grad(v,pruebaY))
+              -p*(dx(w)+dy(pruebaY))-q*(dx(u)+dy(v)))
+    + on(4,u=perfil,v=0.) + on(1,3,u=0.,v=0.);
+
+// ==============================
+// Linealización de Navier-Stokes
+// ==============================
+// problem define el sistema que se resuelve en cada iteración de Newton.
+// Newton: en la advección, Uo=(uo,vo) es la velocidad anterior.
+// Para cada componente f: (Uo · grad)f + (U · grad)fo - (Uo · grad)fo.
+// La segunda integral resta la advección evaluada con la velocidad anterior.
+problem navierStokes([u,v,p],[w,pruebaY,q],solver=UMFPACK)=
+    int2d(Th,qforder=6)(nu*(Grad(u,w)+Grad(v,pruebaY))
+        +(Adv(uo,vo,u)+Adv(u,v,uo))*w
+        +(Adv(uo,vo,v)+Adv(u,v,vo))*pruebaY
+        -p*(dx(w)+dy(pruebaY))-q*(dx(u)+dy(v)))
+    - int2d(Th,qforder=6)(Adv(uo,vo,uo)*w+Adv(uo,vo,vo)*pruebaY)
+    + on(4,u=perfil,v=0.) + on(1,3,u=0.,v=0.);
+
+// ==============================
+// Iteraciones de Newton
+// ==============================
+// Se parte de la solución de Stokes y se busca un flujo estacionario.
+// Se admiten hasta 20 iteraciones. Se exige un cambio nodal menor o igual a la tolerancia.
+real cambio=1., tolerancia=1.e-9;
+for(int iter=0;iter<20 && cambio>tolerancia;++iter){
+    // Copiar la velocidad actual para linealizar la advección.
+    uo=u; vo=v;
+    // Resolver el sistema linealizado y actualizar u, v y p.
+    navierStokes;
+    // Medir el máximo cambio absoluto entre componentes y nodos P2.
+    uo[]-=u[]; vo[]-=v[];
+    cambio=max(uo[].linfty,vo[].linfty);
+}
+assert(cambio<=tolerancia);
+
+// ============================================================
+// ============================================================
+// Transporte del contaminante
+// ============================================================
+// ============================================================
+// Se busca el primer instante discreto en que max(C) no supera el umbral.
+real cfl=getARGV("-cfl",0.9), umbral=getARGV("-umbral",1.);
+real tmax=getARGV("-tmax",30.);
+// A: pico inicial de C. r: tasa de decaimiento de primer orden, en 1/s.
+real A=1.e8, r=0.001;
+assert(cfl>0. && cfl<=0.9 && umbral>0. && umbral<A && tmax>0.);
+real D=1.e-5+(0.03-1.6e-5)/0.85; // Difusión efectiva supuesta, en m²/s.
+
+// ==============================
+// Malla y espacios del transporte
+// ==============================
+// El flujo estacionario se conserva en Th. Solo se adapta Ts, donde c y la
+// velocidad interpolada son P1: un valor por vértice, lineal por triángulo.
+// P0 permite guardar un valor por triángulo para calcular el paso de tiempo.
+mesh Ts=Th;
+fespace Sh(Ts,P1);
+fespace P0h(Ts,P0);
+Sh c, anterior, pie, ux, uy, rapidez, interior, queDibujar;
+
+// ==============================
+// Vertido y refinamiento inicial
+// ==============================
+// Se resuelve c=C/A. El vertido inicial es una gaussiana centrada en (1,0.125).
+// Se adapta dos veces para resolver el pico estrecho y se evalúa de nuevo la
+// gaussiana en cada malla. La entrada de aire limpio tiene c=0.
+func semilla=exp(-1000.*((x-1.)^2+(y-0.125)^2));
+int maxVertices=20000;
+int[int] bordes=[1,2,3,4];
+assert(Ts.nv<=maxVertices);
+c=semilla;
+for(int i=0;i<2;++i){
+    Ts=adaptmesh(Ts,c,err=0.007,hmin=0.004,hmax=0.04,ratio=1.5,
+                 nbvx=maxVertices,iso=true,requirededges=bordes);
+    c=semilla*(x>1.e-10);
+}
+
+// ==============================
+// Corrección de la matriz de difusión
+// ==============================
+// En algunos triángulos obtusos pueden aparecer acoplamientos positivos fuera
+// de la diagonal. Se anulan por pares y se compensa en la diagonal para mantener
+// la suma de cada fila. Así se evita que esos acoplamientos generen negativos.
+func int limitarDifusion(matrix &K){
+    int[int] I,J;
+    real[int] valores;
+    [I,J,valores]=K;
+    for(int e=0;e<valores.n;++e){
+        int i=I[e], j=J[e];
+        real d=valores[e];
+        if(i<j && d>0.){
+            K(i,j)-=d; K(j,i)-=d;
+            K(i,i)+=d; K(j,j)+=d;
+        }
+    }
+    return 0;
+}
+
+// ==============================
+// Forma débil del paso de transporte
+// ==============================
+// M representa la masa; K, la difusión corregida. A K se suma el operador
+// de masa (1/dt) y reacción (r) para formar la matriz B del paso implícito.
+// Entrada (4): c=0. Paredes y salida: flujo difusivo nulo. La advección
+// sí puede arrastrar contaminante por la salida.
+real dt=0.;
+varf masa(f,g)=int2d(Ts,qft=qf1pTlump)(f*g);
+varf difusion(f,g)=int2d(Ts)(D*(dx(f)*dx(g)+dy(f)*dy(g)));
+varf operador(f,g)=int2d(Ts,qft=qf1pTlump)((1./dt+r)*f*g)+on(4,f=0.);
+matrix M,K,B;
+real[int] rhs;
+
+// ==============================
+// Gráfica y calendario
+// ==============================
+// Se programa la gráfica cada 0.1 s y la adaptación cada 0.10 s.
+real[int] niveles=-9.:0.5:0.;
+real t=0., tAnterior=0., proximaMalla=0.10, proximaSalida=0.;
+real tasaCfl=0.;
+int verticesUsados=0;
+bool nuevaMalla=true;
+
+// ==============================
+// Bucle de avance temporal
+// ==============================
+while(true){
+    assert(Ts.nv<=maxVertices);
+    verticesUsados=max(verticesUsados,Ts.nv);
+    // Comprobar el criterio de parada con C en sus unidades originales.
+    real pico=A*c[].max;
+    bool fin=pico<=umbral || t>=tmax-1.e-12;
+    if(t>=proximaSalida || fin){
+        proximaSalida+=0.1;
+        // El mínimo de 1.e-9 solo evita log10(0) al dibujar. No modifica c.
+        queDibujar=log10(max(c,1.e-9));
+        plot(queDibujar,fill=true,value=true,viso=niveles,wait=fin,
+             aspectratio=true,bb=[[-0.06,-0.56],[2.50,0.56]],
+             cmm="log10(C/A), t="+t+" s");
+    }
+    if(fin){
+        // Acotar el cruce entre el último paso por encima y el primero por debajo o igual.
+        if(pico<=umbral)
+            cout<<"max(C) <= "<<umbral<<" entre t="<<tAnterior<<" y "<<t<<" s"<<endl;
+        else
+            cout<<"Umbral "<<umbral<<" no alcanzado en "<<t<<" s; max(C)="<<pico<<endl;
+        cout<<"Maximo de vertices usados: "<<verticesUsados<<endl;
+        break;
+    }
+
+    // ==============================
+    // Actualización tras el remallado
+    // ==============================
+    if(nuevaMalla){
+        // Interpolar la velocidad fija a Ts y tomar la mayor tasa vmax/h,
+        // con h la altura menor de cada triángulo (2*área/lado mayor).
+        ux=u; uy=v; rapidez=sqrt(ux*ux+uy*uy);
+        P0h ladoMayor=hTriangle;
+        tasaCfl=0.;
+        for(int k=0;k<Ts.nt;++k){
+            real vmax=0.;
+            for(int j=0;j<3;++j) vmax=max(vmax,rapidez[][Sh(k,j)]);
+            tasaCfl=max(tasaCfl,vmax*ladoMayor[][k]/(2.*Ts[k].area));
+        }
+        assert(tasaCfl>0.);
+        // Volver a montar los términos que dependen de la malla.
+        interior=x>1.e-10;
+        M=masa(Sh,Sh);
+        K=difusion(Sh,Sh,sym=false);
+        limitarDifusion(K);
+        rhs.resize(Sh.ndof);
+    }
+    // Limitar dt por Courant y acortar el último paso para llegar a tmax.
+    // Solo se vuelve a montar B si cambian la malla o dt.
+    real paso=min(cfl/tasaCfl,tmax-t);
+    if(nuevaMalla || paso!=dt){
+        dt=paso;
+        matrix L=operador(Sh,Sh); // on() impone c=0 con una diagonal muy grande.
+        B=K+L;
+        set(B,solver=UMFPACK);
+        nuevaMalla=false;
+    }
+
+    // ==============================
+    // Advección, difusión y reacción
+    // ==============================
+    // Retroceder dt con el flujo para tomar el valor anterior aguas arriba.
+    anterior=c;
+    pie=convect([ux,uy],-dt,anterior);
+    // Usar lo transportado como dato del paso implícito. Multiplicar por
+    // interior pone a cero la entrada en el segundo miembro y en la solución.
+    rhs=M*pie[];
+    rhs=rhs.*interior[];
+    rhs/=dt;
+    c[]=B^-1*rhs;
+    c=c*interior;
+    tAnterior=t;
+    t+=dt;
+
+    // ==============================
+    // Adaptación a la nube de contaminante
+    // ==============================
+    // Normalizar el sensor por su máximo para seguir la forma de la nube aunque
+    // se diluya. Al pasar c a la malla nueva se interpola: su integral puede variar.
+    if(t>=proximaMalla && A*c[].max>umbral && t<tmax-1.e-12){
+        proximaMalla=t+0.15;
+        anterior=c;
+        Sh sensor=c/c[].max;
+        Ts=adaptmesh(Ts,sensor,err=0.012,hmin=0.004,hmax=0.04,ratio=1.5,
+                     nbvx=maxVertices,iso=true,requirededges=bordes);
+        c=anterior*(x>1.e-10);
+        nuevaMalla=true;
+    }
+}

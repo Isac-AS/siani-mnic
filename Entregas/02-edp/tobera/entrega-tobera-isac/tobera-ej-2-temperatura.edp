@@ -1,0 +1,228 @@
+// Ejercicio 2: temperatura del aire en movimiento.
+// Cada ejercicio calcula su propia malla y velocidad antes del transporte.
+// Añadir -nw para calcular sin ventana.
+
+// Include para leer subdivisiones por parametro
+include "getARGV.idp"
+verbosity=0;
+
+// ==============================
+// Determinacion de subdivisiones
+// ==============================
+// Lectura de las subdivisiones, con las subdivisiones por defecto
+int nx=getARGV("-nx",128);
+int ny=getARGV("-ny",48);
+// Fuerza a que no haya mallas demasiado gruesas
+assert(nx>=8 && ny>=4 && nx%4==0);
+
+
+// ==============================
+// Creacion de la malla
+// ==============================
+// Pared superior: y=H(x). Pared inferior: y=-H(x).
+func real H(real xx){return 0.375+0.125*sin(pi*(xx+0.5));}
+
+// Bordes
+border inferior(t=0,2) { x=t;   y=-H(t);         label=1; }
+border salida(t=0,1)   { x=2;   y=(2*t-1)*H(2.); label=2; }
+border superior(t=0,2) { x=2-t; y=H(2-t);        label=3; }
+border entrada(t=0,1)  { x=0;   y=(1-2*t)*H(0.); label=4; }
+
+mesh Th = buildmesh(inferior(nx) + salida(ny) + superior(nx) + entrada(ny),
+                    fixedborder=true);
+
+// ==============================
+// Entrada de aire y viscosidad
+// ==============================
+real uMaxEntrada=3.;		// Velocidad maxima de entrada
+real semiEntrada=H(0.);		// Distancia del eje a la pared de entrada (0.5m)
+
+// Velocidad horizontal segun la altura y. Vale 3m/s en el centro y baja de
+// forma parabolica hasta 0 en ambas paredes.
+func perfil=uMaxEntrada*(1.-(y/semiEntrada)^2);
+real nu=0.03;			// Viscosidad cinematica efectiva
+
+
+// ==============================
+// Espacios de elementos finitos
+// ==============================
+// Par de Taylor-Hood: combinación estable para velocidad y presión.
+// P2: polinomios de grado 2, con nodos en vértices y puntos medios de aristas.
+// P1: polinomios de grado 1, con nodos solo en los vértices.
+fespace Vh(Th,P2);
+fespace Qh(Th,P1);
+
+// u, v: componentes de la velocidad. w, pruebaY: funciones de prueba horizontal y vertical.
+// uo, vo: velocidad de la iteración anterior de Newton.
+Vh u,v,w,pruebaY,uo,vo;
+Qh p,q; // p: presión. q: función de prueba para la incomprensibilidad.
+
+// ==============================
+// Macros para la forma débil
+// ==============================
+// Definicion de macros que realizan una sustitucion de codigo frecuente
+// Grad es el producto escalar de gradientes.
+macro Grad(f,g) (dx(f)*dx(g)+dy(f)*dy(g)) //
+// Adv deriva f en la dirección (a,b).
+macro Adv(a,b,f) (a*dx(f)+b*dy(f)) //
+
+// ==============================
+// Resolución de Stokes
+// ==============================
+// Primero se resuelve Stokes (sin advección) para iniciar Newton.
+// Se resuelve stokes una vez y se guarda la solucion en u, v y p.
+// La integral reúne viscosidad, presión e incomprensibilidad, en ese orden.
+// on fija la velocidad en la entrada (4) y las paredes (1 y 3).
+// En la salida (2) se aplica la condición natural de la forma débil.
+solve stokes([u,v,p],[w,pruebaY,q],solver=UMFPACK)=
+    int2d(Th)(nu*(Grad(u,w)+Grad(v,pruebaY))
+              -p*(dx(w)+dy(pruebaY))-q*(dx(u)+dy(v)))
+    + on(4,u=perfil,v=0.) + on(1,3,u=0.,v=0.);
+
+// ==============================
+// Linealización de Navier-Stokes
+// ==============================
+// problem define el sistema que se resuelve en cada iteración de Newton.
+// Newton: en la advección, Uo=(uo,vo) es la velocidad anterior.
+// Para cada componente f: (Uo · grad)f + (U · grad)fo - (Uo · grad)fo.
+// La segunda integral resta la advección evaluada con la velocidad anterior.
+problem navierStokes([u,v,p],[w,pruebaY,q],solver=UMFPACK)=
+    int2d(Th,qforder=6)(nu*(Grad(u,w)+Grad(v,pruebaY))
+        +(Adv(uo,vo,u)+Adv(u,v,uo))*w
+        +(Adv(uo,vo,v)+Adv(u,v,vo))*pruebaY
+        -p*(dx(w)+dy(pruebaY))-q*(dx(u)+dy(v)))
+    - int2d(Th,qforder=6)(Adv(uo,vo,uo)*w+Adv(uo,vo,vo)*pruebaY)
+    + on(4,u=perfil,v=0.) + on(1,3,u=0.,v=0.);
+
+// ==============================
+// Iteraciones de Newton
+// ==============================
+// Se parte de la solución de Stokes y se busca un flujo estacionario.
+// Se admiten hasta 20 iteraciones. Se exige un cambio nodal menor o igual a la tolerancia.
+real cambio=1., tolerancia=1.e-9;
+for(int iter=0;iter<20 && cambio>tolerancia;++iter){
+    // Copiar la velocidad actual para linealizar la advección.
+    uo=u; vo=v;
+    // Resolver el sistema linealizado y actualizar u, v y p.
+    navierStokes;
+    // Medir el máximo cambio absoluto entre componentes y nodos P2.
+    uo[]-=u[]; vo[]-=v[];
+    cambio=max(uo[].linfty,vo[].linfty);
+}
+assert(cambio<=tolerancia);
+
+// ============================================================
+// ============================================================
+// Configuración del transporte térmico
+// ============================================================
+// ============================================================
+real tmax=getARGV("-tmax",12.);
+real cfl=getARGV("-cfl",0.9);
+assert(tmax>0. && cfl>0. && cfl<=0.9);
+
+// ==============================
+// Espacio P1 para la temperatura
+// ==============================
+// Se reutiliza Th: un valor de temperatura en cada vértice, con interpolación
+// lineal en cada triángulo. Se interpola también la velocidad de P2 a P1
+// para la advección. El campo ux, uy se mantiene fijo durante todo el cálculo.
+fespace Sh(Th,P1);
+Sh ux=u, uy=v;
+
+// ==============================
+// Paso de tiempo (criterio CFL)
+// ==============================
+// En cada triángulo se estima una tasa vmax/h, con la rapidez máxima en
+// sus vértices y la altura menor h = 2*área/lado mayor. Se toma la mayor tasa
+// para que dt*tasaCfl no supere el número de Courant fijado en cfl.
+fespace P0h(Th,P0);
+P0h ladoMayor=hTriangle;
+Sh rapidez=sqrt(ux*ux+uy*uy);
+real tasaCfl=0.;
+for(int k=0;k<Th.nt;++k){
+    real vmax=0.;
+    for(int j=0;j<3;++j) vmax=max(vmax,rapidez[][Sh(k,j)]);
+    tasaCfl=max(tasaCfl,vmax*ladoMayor[][k]/(2.*Th[k].area));
+}
+assert(tasaCfl>0.);
+// Redondear el número de pasos hacia arriba y ajustar dt para llegar a tmax.
+int pasos=ceil(tmax*tasaCfl/cfl);
+real dt=tmax/pasos;
+
+// ==============================
+// Propiedades térmicas del aire
+// ==============================
+// rho: densidad, cp: calor específico, kAire: conductividad, hc: coeficiente
+// de intercambio con el exterior. alfa suma la difusión molecular y la
+// difusión efectiva debida a la mezcla del aire.
+real rho=1.1769, cp=1007.3, kAire=0.02624, hc=10.;
+real alfa=kAire/(rho*cp)+(0.03-1.6e-5)/0.85;
+real Tin=15., Text=25., Tini=20.; // El enunciado no fija la temperatura inicial.
+real robin=hc/(rho*cp);
+
+// ==============================
+// Temperatura inicial y contorno
+// ==============================
+// Se calcula theta=T-Tin. Los nodos se inicializan a 20 °C salvo en la
+// entrada (4), donde se imponen 15 °C (theta=0) e interior vale 0.
+// En las paredes (1 y 3) no hay flujo de calor por difusión. En la salida (2)
+// se intercambia calor con el exterior a 25 °C: es la condición de Robin.
+Sh interior=(x>1.e-10), theta=(Tini-Tin)*interior, anterior, pie, T;
+
+// ==============================
+// Forma débil del paso térmico
+// ==============================
+// B reúne los términos del campo nuevo: masa dividida por dt, difusión,
+// parte de Robin que depende de theta y temperatura fijada en la entrada.
+// M multiplica la temperatura transportada desde el paso anterior. El vector
+// exterior aporta la parte de Robin que depende de la temperatura exterior.
+// Las cuadraturas lump evalúan los productos en los vértices.
+varf masa(f,g)=int2d(Th,qft=qf1pTlump)(f*g/dt);
+varf sistema(f,g)=int2d(Th,qft=qf1pTlump)(f*g/dt)
+    + int2d(Th)(alfa*(dx(f)*dx(g)+dy(f)*dy(g)))
+    + int1d(Th,2,qfe=qf1pElump)(robin*f*g)
+    + on(4,f=0.);
+varf ambiente(f,g)=int1d(Th,2,qfe=qf1pElump)(robin*(Text-Tin)*g);
+matrix M=masa(Sh,Sh), B=sistema(Sh,Sh,solver=UMFPACK,tgv=-1);
+real[int] exterior=ambiente(0,Sh), rhs(Sh.ndof);
+
+// ==============================
+// Preparación de las salidas
+// ==============================
+// Al final se muestran en consola la media sobre toda la tobera y la media
+// sobre la boca de salida. La escala de colores es fija durante la animación.
+real areaTobera=int2d(Th)(1.), alturaSalida=int1d(Th,2)(1.);
+real[int] niveles=15.:0.25:25.;
+int cada=ceil(0.25/dt); // Un fotograma cada 0.25 s aproximadamente.
+
+// ==============================
+// Avance temporal
+// ==============================
+// En i=0 se dibuja el estado inicial. En los pasos siguientes se
+// transporta la temperatura anterior y luego se resuelve difusión y Robin.
+for(int i=0;i<=pasos;++i){
+    if(i>0){
+        // Retroceder dt con la velocidad fija para buscar de dónde vino el aire.
+        // pie contiene el valor anterior de theta en ese punto de partida.
+        anterior=theta;
+        pie=convect([ux,uy],-dt,anterior);
+        // Formar el segundo miembro con lo transportado y el aporte exterior.
+        rhs=M*pie[];
+        rhs+=exterior;
+        rhs=rhs.*interior[]; // Mantener theta=0 en los nodos de entrada.
+        // Resolver con la misma matriz B en todos los pasos.
+        theta[]=B^-1*rhs;
+    }
+    if(i%cada==0 || i==pasos){
+        // Recuperar T en grados Celsius antes de dar los resultados.
+        T=Tin+theta;
+        real t=i*dt;
+        if(i==pasos)
+            cout<<"t="<<t<<" s: temperatura media="<<int2d(Th)(T)/areaTobera
+                <<" C; media de salida="<<int1d(Th,2)(T)/alturaSalida<<" C"<<endl;
+        // La leyenda de ffglut está fija a la derecha: dejar margen tras la salida.
+        plot(T,fill=true,value=true,viso=niveles,wait=i==pasos,
+             aspectratio=true,bb=[[-0.06,-0.56],[2.50,0.56]],
+             cmm="Temperatura (C), t="+t+" s");
+    }
+}

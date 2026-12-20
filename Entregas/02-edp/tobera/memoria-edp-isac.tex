@@ -1,0 +1,425 @@
+% Created 2026-12-20 Sun 13:19
+% Intended LaTeX compiler: pdflatex
+\documentclass[11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{longtable}
+\usepackage{wrapfig}
+\usepackage{rotating}
+\usepackage[normalem]{ulem}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{capt-of}
+\usepackage{hyperref}
+\usepackage[spanish, es-nodecimaldot]{babel}
+\usepackage{placeins}
+\setlength{\emergencystretch}{2em}
+\author{Isac Añor Santana}
+\date{\today}
+\title{Flujo, temperatura y contaminante en una tobera\\\medskip
+\large SIANI-MNIC}
+\hypersetup{
+ pdfauthor={Isac Añor Santana},
+ pdftitle={Flujo, temperatura y contaminante en una tobera},
+ pdfkeywords={},
+ pdfsubject={},
+ pdfcreator={},
+ pdflang={Spanish}}
+\begin{document}
+
+\maketitle
+\section*{Introducción}
+\label{sec:orgcd8faa7}
+
+Se resuelve el \href{enunciado-tobera.pdf}{ejercicio de la tobera}
+propuesto en el campus. Se calcula primero el flujo estacionario del
+aire en dos dimensiones. Con esa velocidad se estudian dos problemas
+que cambian con el tiempo: el enfriamiento del aire y el transporte
+de un contaminante.
+
+La entrega consta de tres programas de FreeFem++:
+
+\begin{enumerate}
+\item \href{tobera-ej-1-flujo.edp}{Flujo estacionario}.
+\item \href{tobera-ej-2-temperatura.edp}{Temperatura del aire}.
+\item \href{tobera-ej-3-contaminante.edp}{Transporte del contaminante}.
+\end{enumerate}
+
+Cada fichero \texttt{.edp} se ejecuta por separado. Los ejercicios 2 y 3
+calculan primero el flujo y no necesitan datos del ejercicio 1.
+
+En la figura, 1 y 3 son las paredes inferior y superior; 2 es la
+salida y 4 es la entrada.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\linewidth]{figuras/tobera-mallada-con-numeros-de-bordes.png}
+\caption{Malla de la tobera con los bordes numerados.}
+\end{figure}
+
+\FloatBarrier
+
+\clearpage
+\section*{Ejercicios}
+\label{sec:org3c7edd9}
+
+\subsection*{1. Flujo estacionario}
+\label{sec:org5c14551}
+
+La tobera mide 2 m de largo. Sus paredes están en \(y=\pm H(x)\), con
+\[
+H(x)=0{,}375+0{,}125\sin\bigl(\pi(x+0{,}5)\bigr),\quad 0\le x\le 2.
+\]
+Los 0,50 m del enunciado corresponden a la semialtura máxima \(H\).
+La altura total es de 1 m en las bocas y 0,50 m en la garganta (\(x=1\) m).
+Con \texttt{buildmesh} se genera la malla triangular \texttt{Th} desde los bordes.
+
+Para la velocidad \(\mathbf u=(u,v)\) y la presión dividida por la
+densidad \(p\) se resuelve Navier-Stokes en régimen estacionario:
+\[
+-\nu\Delta\mathbf u+(\mathbf u\cdot\nabla)\mathbf u+\nabla p=0,
+\qquad \nabla\cdot\mathbf u=0.
+\]
+Se toma \(\nu=0{,}03\,\mathrm{m^2/s}\). En la entrada se impone
+\(u(0,y)=3[1-(y/0{,}5)^2]\,\mathrm{m/s}\) y \(v=0\); en las paredes,
+\(\mathbf u=0\). En la forma débil se multiplica por funciones de
+prueba y se integra por partes la difusión y el gradiente de presión.
+En la salida se toma \(\nu\partial_n\mathbf u-p\mathbf n=0\), donde
+\(\mathbf n\) es la normal hacia fuera.
+
+\begin{verbatim}
+fespace Vh(Th,P2);
+fespace Qh(Th,P1);
+\end{verbatim}
+
+\texttt{fespace} define el espacio de elementos finitos sobre \texttt{Th}. En \texttt{Vh},
+\texttt{P2} da un polinomio cuadrático por triángulo para cada componente
+\texttt{u} y \texttt{v}, determinado por los vértices y los puntos medios de sus
+aristas. En \texttt{Qh}, \texttt{P1} da un polinomio lineal para \texttt{p}, determinado por
+los tres vértices. Los nodos compartidos dan continuidad entre
+triángulos. La pareja de espacios se conoce como Taylor-Hood.
+
+Se resuelve Stokes, sin advección, para iniciar Newton. Al escribir
+\(\mathbf u_{k+1}=\mathbf u_k+\delta\mathbf u\), se descarta la parte
+cuadrática en \(\delta\mathbf u\). Así, la advección se aproxima por
+
+\begin{equation*}
+(\mathbf u_k\cdot\nabla)\mathbf u_{k+1}
++ (\mathbf u_{k+1}\cdot\nabla)\mathbf u_k
+- (\mathbf u_k\cdot\nabla)\mathbf u_k.
+\end{equation*}
+
+Con \(\mathbf u_k\) conocida, se resuelve un sistema lineal por paso.
+Se exige un cambio máximo de \(10^{-9}\,\mathrm{m/s}\) por componente y
+nodo. Se integra \(\mathbf u\cdot\mathbf n\) en cada boca y se cambia
+el signo en la entrada para comparar caudales.
+
+\newpage
+\subsection*{2. Temperatura del aire}
+\label{sec:org61c5393}
+
+Se calcula primero el flujo estacionario y se mantiene fijo durante
+el transporte térmico. Se reutiliza su malla \texttt{Th}:
+
+\begin{verbatim}
+fespace Sh(Th,P1);
+Sh ux=u, uy=v;
+\end{verbatim}
+
+\texttt{Sh} es el espacio donde se calcula la temperatura. Con \texttt{P1} se guarda
+un valor por vértice y se interpola linealmente dentro de cada
+triángulo. Las asignaciones a \texttt{ux} y \texttt{uy} toman los valores de la
+velocidad \texttt{P2} en esos mismos vértices. Se obtiene así un campo lineal
+por triángulo sin conservar los valores de los puntos medios.
+
+La temperatura \(T\) se obtiene con una ecuación de advección y
+difusión:
+\[
+\partial_t T+\mathbf u\cdot\nabla T=\alpha\Delta T.
+\]
+La advección lleva la temperatura con el aire y la difusión reduce
+sus diferencias. La difusividad efectiva \(\alpha\) suma la difusión
+molecular y una contribución debida a la mezcla.
+
+Se toma 20 °C inicialmente en el interior, ya que el enunciado no
+fija ese dato. Se imponen 15 °C en la entrada y flujo de calor nulo
+en las paredes. En la salida se intercambia calor con el exterior a
+25 °C mediante la condición de Robin:
+\[
+-\alpha\,\partial_n T=\frac{h_c}{\rho c_p}(T-T_{\mathrm{ext}}),
+\qquad h_c=10\,\mathrm{W/(m^2\,K)},
+\]
+donde \(\rho\) es la densidad y \(c_p\) el calor específico del aire.
+
+El paso se fija con \(\Delta t\,\max_K(U_K/h_K)\le 0{,}9\), donde
+\(U_K\) es la mayor rapidez en los vértices de \(K\) y \(h_K\) su altura
+menor (dos veces el área dividida por el lado más largo).
+El cociente \(U_K\Delta t/h_K\) estima qué fracción de esa altura
+recorre el aire en un paso. Se redondea hacia arriba el número de
+pasos y se divide 12 s por ese número para llegar al tiempo final.
+
+Se calcula \(\theta=T-15\), que vale cero en la entrada. En cada paso:
+
+\begin{verbatim}
+anterior=theta;
+pie=convect([ux,uy],-dt,anterior);
+\end{verbatim}
+
+\texttt{convect} retrocede un paso desde cada vértice siguiendo la velocidad.
+En el punto de partida toma el valor anterior \(\theta^\star\). El paso
+implícito usa \((\theta^{n+1}-\theta^\star)/\Delta t\) y evalúa la
+difusión y el intercambio en la salida con la temperatura nueva. Por
+eso el valor anterior transportado va en el segundo miembro, junto
+con el aporte exterior. La matriz se reutiliza porque el paso y la
+malla son fijos. Para dibujar se recupera \(T=15+\theta\).
+
+\newpage
+\subsection*{3. Transporte del contaminante}
+\label{sec:org2d7bbd1}
+
+El vertido inicial es una gaussiana centrada en \((1,0{,}125)\):
+\[
+C(x,y,0)=A\exp\bigl(-1000[(x-1)^2+(y-0{,}125)^2]\bigr),
+\qquad A=10^8.
+\]
+El contaminante se transporta con el aire, se dispersa por difusión
+y decae por reacción:
+\[
+\partial_t C+\mathbf u\cdot\nabla C=D\Delta C-rC,
+\qquad r=0{,}001\,\mathrm{s^{-1}}.
+\]
+El coeficiente \(D\) incluye difusión molecular y mezcla. En la entrada
+se impone \(C=0\). Las paredes y la salida tienen flujo difusivo nulo.
+En la salida sí se pierde contaminante por advección.
+
+\begin{verbatim}
+mesh Ts=Th;
+fespace Sh(Ts,P1);
+\end{verbatim}
+
+\texttt{Ts} parte de la malla del flujo \texttt{Th}, pero puede modificarse por
+separado. En \texttt{Sh} se guarda la concentración normalizada \(c=C/A\) y
+se interpola el campo de velocidad. \texttt{P1} asigna un valor a cada
+vértice y reconstruye una función lineal en cada triángulo.
+
+Antes de avanzar en el tiempo se refina dos veces cerca del pico y
+se vuelve a evaluar la gaussiana. Durante el cálculo, \texttt{adaptmesh}
+usa el campo \texttt{sensor=c/c[].max}. Dividir por el máximo actual permite
+seguir la forma de la nube aunque su concentración baje. Se admiten
+hasta 20 000 vértices. Tras cada remallado se interpola \(c\) desde la
+malla anterior (su integral puede variar) y se toman los valores de
+velocidad desde \texttt{Th}. También se recalcula el paso por Courant.
+
+Como en el ejercicio térmico, \texttt{convect} toma el valor anterior
+\(c^\star\) en el punto de partida. Para el paso implícito se resuelve,
+con la entrada fijada a cero,
+\[
+\big[(1/\Delta t+r)M+K\big]\mathbf c^{n+1}=M\mathbf c^\star/\Delta t,
+\]
+donde \(\mathbf c\) contiene los valores nodales. La matriz de masa
+\(M\) es diagonal porque se usa cuadratura en los vértices. En la
+matriz de difusión \(K\), los triángulos obtusos pueden dar entradas
+positivas fuera de la diagonal. Para evitar que esos acoplamientos
+produzcan concentraciones negativas, se anulan por pares y se suma
+la misma cantidad a la diagonal para conservar la suma de cada fila.
+
+Como \(C\) es lineal en cada triángulo, su máximo se alcanza en algún
+vértice. Se busca el primer paso en que \(A\max c\le 1\) y se da el
+intervalo comprendido entre ese paso y el anterior.
+
+\newpage
+\section*{Resultados}
+\label{sec:orgf50c951}
+
+\subsection*{1. Flujo estacionario}
+\label{sec:org19370eb}
+
+La rapidez aumenta al acercarse a la garganta. Los valores más
+altos aparecen cerca del eje, en la garganta y justo aguas abajo.
+En el centro de la garganta la velocidad axial es de 5,21 m/s,
+frente a los 3 m/s del centro de la entrada. El caudal por unidad
+de profundidad es de \(2{,}00\,\mathrm{m^2/s}\) en ambas bocas,
+como se espera para el flujo incompresible. Newton alcanza la
+tolerancia en cinco iteraciones.
+
+Para comprobar los dos decimales en la garganta, se duplicaron las
+subdivisiones de los bordes: de 128 a 256 por pared y de 48 a 96 por boca.
+La velocidad axial en \((1,0)\) pasó de 5,20766 a 5,20796 m/s. Ambos
+valores redondean a 5,21 m/s. Esta comparación comprueba la sensibilidad
+a la malla en ese punto, que la tolerancia de Newton no mide.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\linewidth]{figuras/memoria/flujo-06.png}
+\caption{Rapidez del flujo una vez alcanzada la convergencia.}
+\end{figure}
+
+\FloatBarrier
+\subsection*{2. Enfriamiento del aire}
+\label{sec:org656537d}
+
+El aire de entrada, a 15 °C, va desplazando al aire que al inicio
+está a 20 °C. El frente frío avanza antes por el centro, donde la
+velocidad es mayor. Hacia los 1,5 s casi toda la tobera se acerca a
+15 °C, aunque junto a los extremos de la salida quedan zonas más
+cálidas. A los 12 s, la media es de 15,0076 °C en la tobera y de
+15,1266 °C en la boca de salida. La diferencia se debe al intercambio
+de calor con el exterior, a 25 °C. Al prolongar el cálculo a 24 s, se
+obtienen las mismas medias a cuatro decimales. Según este indicador,
+a los 12 s el régimen térmico ya es prácticamente estacionario.
+
+Las ocho capturas usan la misma escala de colores. Se muestran más
+instantes al principio, cuando el cambio es más rápido.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{figuras/memoria/temperatura-01.png}
+\caption{Estado inicial.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{figuras/memoria/temperatura-02.png}
+\caption{El frente frío avanza hacia la garganta.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{figuras/memoria/temperatura-03.png}
+\caption{El frente pasa la garganta y se alarga por el eje.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{figuras/memoria/temperatura-04.png}
+\caption{Enfriamiento de la mitad derecha de la tobera.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{figuras/memoria/temperatura-05.png}
+\caption{El aire frío llega al centro de la salida.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{figuras/memoria/temperatura-06.png}
+\caption{El aire más cálido se concentra cerca de la salida.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{figuras/memoria/temperatura-07.png}
+\caption{La mayor parte de la tobera está cerca de 15 °C.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{figuras/memoria/temperatura-08.png}
+\caption{Estado al final de la simulación térmica.}
+\end{figure}
+
+\FloatBarrier
+\subsection*{3. Dispersión y salida del contaminante}
+\label{sec:org2d240e1}
+
+La nube se desplaza a la derecha y se ensancha. El grueso del vertido
+sale pronto, pero queda una concentración débil cerca de la salida
+que disminuye más despacio. Para distinguir esas trazas, las nueve
+capturas muestran \(\log_{10}(C/A)\) en una escala fija. Por ejemplo,
+\(-3\) representa una concentración mil veces menor que la del pico
+inicial. Los valores inferiores a \(10^{-9}A\) se dibujan con el
+límite inferior de la escala.
+
+Alrededor de los 7 s solo se aprecian trazas cerca de la esquina
+superior de la salida. Para reproducir las figuras, se programa el
+primer remallado a 0,10 s y se deja un intervalo de al menos 0,15 s entre
+remallados. El máximo cruza el umbral entre 7,32952 y 7,333 s y la malla
+usa como máximo 2394 vértices, frente a los 20 000 permitidos. Si se
+programa el primer remallado a 0,15 s, el cruce se obtiene hacia 7,30 s.
+
+El enunciado no fija un umbral de concentración. Se adopta \(C\le 1\)
+en todo el dominio, equivalente a \(C/A\le 10^{-8}\), para dar un tiempo
+operativo de unos 7,33 s. Ese tiempo no significa que la concentración
+sea exactamente nula.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{figuras/memoria/contaminante-01.png}
+\caption{Vertido inicial cerca de la parte superior de la garganta.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{figuras/memoria/contaminante-02.png}
+\caption{La nube se desplaza y se ensancha.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{figuras/memoria/contaminante-03.png}
+\caption{La nube alcanza la salida.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{figuras/memoria/contaminante-04.png}
+\caption{La concentración disminuye en el centro de la tobera.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{figuras/memoria/contaminante-05.png}
+\caption{Las concentraciones mayores se sitúan junto a la salida.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{figuras/memoria/contaminante-06.png}
+\caption{Quedan restos diluidos en el tramo de salida.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{figuras/memoria/contaminante-07.png}
+\caption{Las trazas se reducen y se acercan a la salida.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{figuras/memoria/contaminante-08.png}
+\caption{Trazas junto al extremo superior de la salida.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{figuras/memoria/contaminante-09.png}
+\caption{Primer paso en el que el máximo no supera el umbral.}
+\end{figure}
+
+\FloatBarrier
+\section*{Uso de IA}
+\label{sec:org3e39d8c}
+Se utilizó un asistente de IA para:
+\begin{enumerate}
+\item Asistir con parte de la elaboración del código y validarlo.
+\item Explicar las matemáticas detrás de los cálculos.
+\item Proveer información sobre FreeFem++. Tanto a nivel de
+funcionamiento como implementación. Por ejemplo, consultas como:
+\begin{itemize}
+\item \emph{¿Qué hace FreeFem++ internamente cuando se le pide que haga un
+\texttt{solve} en el primer ejercicio?}
+\item \emph{Al declarar un espacio de elementos finitos como \texttt{fespace
+     Vh(Th,P2)}, ¿queda Vh declarado como un tipo, y si es así, qué
+funcionalidades tiene?} En este caso en particular, la respuesta
+resultó de especial utilidad y la aproveché para hacer unos \texttt{plots}
+sobre algunas de las variables.
+\end{itemize}
+\item Ayudar a entender e interpretar algunos resultados, aunque la
+verdad es que estaban bastante claros.
+\item Revisar este documento a nivel ortográfico y validar las
+expresiones Latex.
+\end{enumerate}
+\end{document}

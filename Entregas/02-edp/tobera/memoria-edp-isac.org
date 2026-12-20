@@ -1,4 +1,6 @@
 #+title: Flujo, temperatura y contaminante en una tobera
+#+subtitle: SIANI-MNIC
+#+author: Isac Añor Santana
 #+language: es
 #+options: toc:nil num:nil
 #+startup: showall inlineimages

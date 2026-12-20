@@ -4,7 +4,6 @@
 #+LANGUAGE: es
 #+OPTIONS: toc:nil num:t date:nil
 #+LATEX_CLASS_OPTIONS: [a4paper,11pt]
-#+LATEX_COMPILER: lualatex
 #+LATEX_HEADER: \usepackage[margin=25mm]{geometry}
 #+LATEX_HEADER: \usepackage{microtype}
 #+LATEX_HEADER: \setlength{\emergencystretch}{2em}
@@ -15,10 +14,19 @@
 
 * Problema y geometría
 
-Los [[file:enunciado-tobera.docx][tres apartados del enunciado]] comparten una tobera plana: se calcula el flujo incompresible y se usa ese campo para seguir, por separado, la temperatura y la concentración de un contaminante. Ambas son escalares pasivos: ni la temperatura ni la concentración modifican el flujo. El [[file:../enunciado-entrega.org][enunciado general]] pide mostrar la evolución temporal y comprobar el régimen estacionario.
+Los [[file:enunciado-tobera.docx][tres apartados del enunciado]] comparten una tobera plana: se
+calcula el flujo incompresible y se usa ese campo para seguir, por
+separado, la temperatura y la concentración de un contaminante. Ambas
+son escalares pasivos: ni la temperatura ni la concentración modifican
+el flujo. El [[file:../enunciado-entrega.org][enunciado general]] pide mostrar la evolución temporal y
+comprobar el régimen estacionario.
 
 La longitud es de /2 m/ y las paredes son \(y=\pm H(x)\), con
-\(H(x)=0.375+0.125\cos(\pi x)\), para \(0\le x\le2\). Se interpreta el valor de /0,5 m/ del enunciado como /semialtura/ máxima, en concordancia con la fórmula y el dibujo: la altura total es /1 m/ en las bocas y /0,5 m/ en la garganta (\(x=1\)). Los caudales y potencias se expresan por unidad de profundidad.
+\(H(x)=0.375+0.125\cos(\pi x)\), para \(0\le x\le2\). Se interpreta el
+valor de /0,5 m/ del enunciado como /semialtura/ máxima, en
+concordancia con la fórmula y el dibujo: la altura total es /1 m/ en
+las bocas y /0,5 m/ en la garganta (\(x=1\)). Los caudales y potencias
+se expresan por unidad de profundidad.
 
 ** Flujo
 

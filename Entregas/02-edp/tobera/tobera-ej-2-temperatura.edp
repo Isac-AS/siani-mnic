@@ -108,13 +108,14 @@ for(int iter=0;iter<20 && cambio>tolerancia;++iter){
     // Medir el máximo cambio absoluto entre componentes y nodos P2.
     uo[]-=u[]; vo[]-=v[];
     cambio=max(uo[].linfty,vo[].linfty);
-    cout<<"Newton "<<iter+1<<": cambio maximo de velocidad = "<<cambio<<" m/s"<<endl;
 }
 assert(cambio<=tolerancia);
 
-// ==============================
+// ============================================================
+// ============================================================
 // Configuración del transporte térmico
-// ==============================
+// ============================================================
+// ============================================================
 real tmax=getARGV("-tmax",12.);
 real cfl=getARGV("-cfl",0.9);
 assert(tmax>0. && cfl>0. && cfl<=0.9);

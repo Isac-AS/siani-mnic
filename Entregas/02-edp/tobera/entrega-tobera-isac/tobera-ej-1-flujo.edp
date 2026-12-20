@@ -1,0 +1,144 @@
+// Ejercicio 1: Navier-Stokes estacionario e incompresible.
+// Ejecutar desde el directorio de resultados: FreeFem++ /ruta/tobera-ej-1-flujo.edp
+// Añadir -nw para calcular sin ventana.
+// Include para leer subdivisiones por parametro
+include "getARGV.idp"
+verbosity=0;
+
+// ==============================
+// Determinacion de subdivisiones
+// ==============================
+// Lectura de las subdivisiones, con las subdivisiones por defecto
+int nx=getARGV("-nx",128);
+int ny=getARGV("-ny",48);
+// Fuerza a que no haya mallas demasiado gruesas
+assert(nx>=8 && ny>=4 && nx%4==0);
+
+
+// ==============================
+// Creacion de la malla
+// ==============================
+// Pared superior: y=H(x). Pared inferior: y=-H(x).
+func real H(real xx){return 0.375+0.125*sin(pi*(xx+0.5));}
+
+// Bordes
+border inferior(t=0,2) { x=t;   y=-H(t);         label=1; }
+border salida(t=0,1)   { x=2;   y=(2*t-1)*H(2.); label=2; }
+border superior(t=0,2) { x=2-t; y=H(2-t);        label=3; }
+border entrada(t=0,1)  { x=0;   y=(1-2*t)*H(0.); label=4; }
+
+mesh Th = buildmesh(inferior(nx) + salida(ny) + superior(nx) + entrada(ny),
+                    fixedborder=true);
+// Visualizacion de la malla
+plot(Th, wait=true, cmm="Malla de la tobera");
+
+
+// ==============================
+// Entrada de aire y viscosidad
+// ==============================
+real uMaxEntrada=3.;		// Velocidad maxima de entrada
+real semiEntrada=H(0.);		// Distancia del eje a la pared de entrada (0.5m)
+
+// Velocidad horizontal segun la altura y. Vale 3m/s en el centro y baja de
+// forma parabolica hasta 0 en ambas paredes.
+func perfil=uMaxEntrada*(1.-(y/semiEntrada)^2);
+real nu=0.03;			// Viscosidad cinematica efectiva
+
+
+// ==============================
+// Espacios de elementos finitos
+// ==============================
+// Par de Taylor-Hood: combinación estable para velocidad y presión.
+// P2: polinomios de grado 2, con nodos en vértices y puntos medios de aristas.
+// P1: polinomios de grado 1, con nodos solo en los vértices.
+fespace Vh(Th,P2);
+fespace Qh(Th,P1);
+
+// u, v: componentes de la velocidad. w, z: funciones de prueba horizontal y vertical.
+// uo, vo: velocidad de la iteración anterior de Newton.
+Vh u,v,w,z,uo,vo;
+Qh p,q; // p: presión. q: función de prueba para la incomprensibilidad.
+
+// ==============================
+// Macros para la forma débil
+// ==============================
+// Definicion de macros que realizan una sustitucion de codigo frecuente
+// Grad es el producto escalar de gradientes.
+macro Grad(f,g) (dx(f)*dx(g)+dy(f)*dy(g)) //
+// Adv deriva f en la dirección (a,b).
+macro Adv(a,b,f) (a*dx(f)+b*dy(f)) //
+
+// ==============================
+// Resolución de Stokes
+// ==============================
+// Primero se resuelve Stokes (sin advección) para iniciar Newton.
+// Se resuelve stokes una vez y se guarda la solucion en u, v y p.
+// La integral reúne viscosidad, presión e incomprensibilidad, en ese orden.
+// on fija la velocidad en la entrada (4) y las paredes (1 y 3).
+// En la salida (2) se aplica la condición natural de la forma débil.
+solve stokes([u,v,p],[w,z,q],solver=UMFPACK)=
+    int2d(Th)(nu*(Grad(u,w)+Grad(v,z))
+              -p*(dx(w)+dy(z))-q*(dx(u)+dy(v)))
+    + on(4,u=perfil,v=0.) + on(1,3,u=0.,v=0.);
+
+// ==============================
+// Linealización de Navier-Stokes
+// ==============================
+// problem define el sistema que se resuelve en cada iteración de Newton.
+// Newton: en la advección, Uo=(uo,vo) es la velocidad anterior.
+// Para cada componente f: (Uo · grad)f + (U · grad)fo - (Uo · grad)fo.
+// La segunda integral resta la advección evaluada con la velocidad anterior.
+problem navierStokes([u,v,p],[w,z,q],solver=UMFPACK)=
+    int2d(Th,qforder=6)(nu*(Grad(u,w)+Grad(v,z))
+        +(Adv(uo,vo,u)+Adv(u,v,uo))*w
+        +(Adv(uo,vo,v)+Adv(u,v,vo))*z
+        -p*(dx(w)+dy(z))-q*(dx(u)+dy(v)))
+    - int2d(Th,qforder=6)(Adv(uo,vo,uo)*w+Adv(uo,vo,vo)*z)
+    + on(4,u=perfil,v=0.) + on(1,3,u=0.,v=0.);
+
+// ==============================
+// Iteraciones de Newton
+// ==============================
+// Se parte de la solución de Stokes y se busca un flujo estacionario.
+// Se admiten hasta 20 iteraciones. Se exige un cambio nodal menor o igual a la tolerancia.
+Vh rapidez;
+real cambio=1., tolerancia=1.e-9;
+for(int iter=0;iter<20 && cambio>tolerancia;++iter){
+    // Copiar la velocidad actual para linealizar la advección.
+    uo=u; vo=v;
+    // Resolver el sistema linealizado y actualizar u, v y p.
+    navierStokes;
+    // Medir el máximo cambio absoluto entre componentes y nodos P2.
+    uo[]-=u[]; vo[]-=v[];
+    cambio=max(uo[].linfty,vo[].linfty);
+    cout<<"Newton "<<iter+1<<": cambio maximo de velocidad = "<<cambio<<" m/s"<<endl;
+
+    // Calcular el módulo de la velocidad y mostrar las iteraciones intermedias.
+    rapidez=sqrt(u*u+v*v);
+    if(cambio>tolerancia)
+        plot(rapidez,fill=true,value=true,wait=false,
+             aspectratio=true,bb=[[-0.06,-0.56],[2.50,0.56]],
+             cmm="Newton: iteracion "+(iter+1)+". Rapidez (m/s)");
+}
+assert(cambio<=tolerancia);
+
+// ==============================
+// Comprobación del caudal y velocidad en la garganta
+// ==============================
+// Comparar el caudal de entrada con el del perfil parabólico y con el de salida.
+// N apunta hacia fuera: se cambia el signo en la entrada para dar el caudal entrante.
+// En 2D el caudal es volumétrico por unidad de profundidad: m³/s por metro.
+real qTeorico=(4./3.)*semiEntrada*uMaxEntrada;
+real qEntrada=-int1d(Th,4)(u*N.x+v*N.y);
+real qSalida=int1d(Th,2)(u*N.x+v*N.y);
+assert(abs(qEntrada-qTeorico)<1.e-9 && abs(qSalida-qEntrada)<1.e-8);
+cout<<endl<<"Caudal de entrada (m2/s): "<<qEntrada<<endl;
+cout<<"Caudal de salida (m2/s): "<<qSalida<<endl;
+cout<<"Velocidad axial en el centro de la garganta (m/s): "<<u(1.,0.)<<endl;
+
+// ==============================
+// Visualización final
+// ==============================
+// Dejar margen a la derecha para la escala de rapidez de ffglut.
+plot(rapidez,fill=true,value=true,wait=true,aspectratio=true,
+     bb=[[-0.06,-0.56],[2.50,0.56]],cmm="Flujo estacionario: rapidez (m/s)");

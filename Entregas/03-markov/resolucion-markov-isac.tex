@@ -1,0 +1,294 @@
+% Created 2026-12-20 Sun 12:28
+% Intended LaTeX compiler: pdflatex
+\documentclass[11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{longtable}
+\usepackage{wrapfig}
+\usepackage{rotating}
+\usepackage[normalem]{ulem}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{capt-of}
+\usepackage{hyperref}
+\usepackage[a4paper,margin=24mm]{geometry}
+\author{Isac Añor Santana}
+\date{}
+\title{Cadenas de Markov: resolución de la entrega\\\medskip
+\large SIANI-MNIC}
+\hypersetup{
+ pdfauthor={Isac Añor Santana},
+ pdftitle={Cadenas de Markov: resolución de la entrega},
+ pdfkeywords={},
+ pdfsubject={},
+ pdfcreator={},
+ pdflang={Spanish}}
+\begin{document}
+
+\maketitle
+\section*{Idea básica}
+\label{sec:org4b4b573}
+
+En una cadena de Markov, un \emph{estado} describe la situación actual. La
+probabilidad del siguiente estado depende del actual, no de cómo se
+llegó a él. En la matriz de transición \(P\), la fila \(i\) corresponde
+al estado de partida y la columna \(j\) al de llegada.
+Cada fila suma 1.
+Si \(d\) es el vector fila de probabilidades iniciales, \(dP\) da
+las probabilidades tras un paso y \(dP^2\), tras dos.
+\section*{Ejercicio 2. Clasificación de las matrices}
+\label{sec:org48cf912}
+
+Se pide clasificar las doce matrices del enunciado y calcular el
+vector estacionario de las regulares o la matriz fundamental de las
+absorbentes.
+
+Una cadena es \textbf{regular} si alguna potencia \(P^m\) tiene todas sus
+entradas positivas. Esto significa que, con un mismo número de pasos,
+se puede pasar de cualquier estado a cualquier otro. En ese caso hay
+una única distribución estacionaria \(\pi\), que satisface
+\(\pi P=\pi\) y cuyas componentes suman 1. Es también la distribución
+límite, cualquiera que sea el estado inicial.
+
+Un estado es \textbf{absorbente} si, una vez alcanzado, no se puede salir de
+él. Su fila tiene un 1 en la diagonal y ceros en el resto. La cadena
+es absorbente si existe al menos un estado de este tipo y desde todos
+los demás se puede llegar a alguno de ellos.
+
+\begin{center}
+\begin{tabular}{llp{0.62\linewidth}}
+Apartado & Clase & Motivo\\
+\hline
+(a) & Absorbente & El estado 1 absorbe y desde 2 se llega a 1.\\
+(b) & Absorbente & Ambos estados absorben.\\
+(c) & Regular & Todas las entradas de P son positivas.\\
+(d) & Regular & Los saltos que faltan se hacen por \(1\to3\to2\) y \(3\to2\to1\).\\
+(e) & Ninguna & Desde 1 o 3 no se puede llegar a 2, que absorbe.\\
+(f) & Absorbente & El estado 3 absorbe y se alcanza desde 1 y 2.\\
+(g) & Regular & Se puede ir entre 1 y 3 en ambos sentidos pasando por 2.\\
+(h) & Absorbente & El 3 absorbe: se llega desde 1 y 4, y desde 2 vía 1.\\
+(i) & Ninguna & Los grupos \{1, 2\} y \{3, 4\} no se comunican. No hay absorción.\\
+(j) & Regular & Se llega a 1 en dos pasos como máximo y de 1 a todos en uno.\\
+(k) & Absorbente & El estado 2 absorbe y se alcanza desde 1, 3 y 4.\\
+(l) & Ninguna & Desde 1 o 3 no se puede llegar a 4, que absorbe.\\
+\end{tabular}
+\end{center}
+
+En (d) y (g) se puede completar cualquier trayecto de un paso con una
+estancia en el mismo estado, de modo que \(P^2\) es positiva. En (j)
+se puede esperar en 1 antes de partir, de modo que \(P^3\) es positiva.
+En (e) y (l), quedarse en el estado absorbente impide que una potencia
+de \(P\) tenga todas sus entradas positivas.
+\subsection*{Distribuciones estacionarias}
+\label{sec:orgeda01fa}
+
+Para obtener una ecuación por estado, se multiplica el vector \(\pi\)
+por la columna correspondiente de \(P\). Por ejemplo, en (c) se
+obtiene \(x_1=0.7x_1+0.4x_2\) para el estado 1. Las ecuaciones de la
+tabla, junto con la condición de que la suma de las probabilidades sea
+1, dan los vectores en el orden original de los estados.
+
+\begin{center}
+\begin{tabular}{lp{0.49\linewidth}l}
+Apartado & Ecuaciones para \(\pi=(x_1,x_2,\ldots)\) & Vector estacionario\\
+\hline
+(c) & \(0.3x_1=0.4x_2\) & (4/7, 3/7)\\
+(d) & \(0.1x_1=0.6x_2\), \(0.8x_2=0.6x_3\) & (18/25, 3/25, 4/25)\\
+(g) & \(0.2x_1=0.2x_2\), \(0.3x_3=0.4x_2\) & (3/10, 3/10, 2/5)\\
+(j) & \(x_2=0.1(x_1+x_3)\), \(0.3x_3=0.3x_1+x_4\), \(x_4=0.1x_1\) & (30, 7, 40, 3) / 80\\
+\end{tabular}
+\end{center}
+\subsection*{Matrices fundamentales}
+\label{sec:org5986cd6}
+
+En una cadena absorbente, los estados que no absorben se llaman
+\emph{transitorios}. La matriz \(Q\) se obtiene de \(P\) conservando solo
+las filas y columnas transitorias, en el mismo orden. La entrada \(N_{ij}\)
+de la matriz fundamental es el número esperado de visitas a \(j\) si
+se empieza en \(i\), incluida la visita inicial si \(i=j\). Como
+\(Q^n\) da las probabilidades de estar en esos estados al cabo de
+\(n\) pasos, al sumarlas se obtiene
+
+\[
+N=I+Q+Q^2+\cdots=(I-Q)^{-1}.
+\]
+
+Aquí \(I\) es la matriz identidad: tiene unos en la diagonal y ceros
+fuera de ella. Para calcular \(N\) basta con resolver \((I-Q)N=I\).
+Por ejemplo, en (a) solo se conserva el estado 2: \(Q=(0.8)\) y
+\(N=(1/(1-0.8))=(5)\). En (b) no hay estados transitorios: la
+absorción es inmediata y \(N\) es de tamaño \(0\times0\).
+
+En (f), con el orden \((1,2)\), se obtiene
+\(I-Q=\frac{1}{20}\begin{pmatrix}15&-1\\-10&14\end{pmatrix}\).
+Al invertir este bloque se obtiene la primera matriz que figura a
+continuación. El mismo cálculo da las de (h) y (k).
+
+\begin{itemize}
+\item \textbf{(f), orden (1, 2):}
+\begin{center}
+\begin{tabular}{rl}
+7/5 & 1/10\\
+1 & 3/2\\
+\end{tabular}
+\end{center}
+
+\item \textbf{(h), orden (1, 2, 4):}
+\begin{center}
+\begin{tabular}{lrl}
+9/5 & 0 & 2/5\\
+11/10 & 5 & 4/5\\
+2/5 & 0 & 6/5\\
+\end{tabular}
+\end{center}
+
+\item \textbf{(k), orden (1, 3, 4):}
+\begin{center}
+\begin{tabular}{lll}
+8/5 & 6/5 & 2/5\\
+3/5 & 11/5 & 2/5\\
+2/5 & 4/5 & 8/5\\
+\end{tabular}
+\end{center}
+\end{itemize}
+
+\newpage
+\section*{Ejercicio 31. La rata en el laberinto}
+\label{sec:orgc4b451c}
+
+Cada habitación es un estado y atravesar una puerta es un paso. A y
+F son absorbentes porque contienen comida. Desde B hay dos salidas
+(A y C); desde C, tres (B, D y E); desde D, una (C); y desde E, dos
+(C y F). Las salidas de cada habitación se eligen con igual
+probabilidad. Se pide calcular el número esperado de ciertas entradas
+y las probabilidades de encontrar comida en A o F.
+
+En el orden \((B,C,D,E)\), las transiciones entre habitaciones sin
+comida y el resultado de resolver \((I-Q)N=I\) son:
+
+\textbf{Q: probabilidades de transición entre habitaciones sin comida.}
+\begin{center}
+\begin{tabular}{rrrr}
+0 & 1/2 & 0 & 0\\
+1/3 & 0 & 1/3 & 1/3\\
+0 & 1 & 0 & 0\\
+0 & 1/2 & 0 & 0\\
+\end{tabular}
+\end{center}
+
+\textbf{N: visitas esperadas. Las filas indican la habitación inicial.}
+\begin{center}
+\begin{tabular}{rrrr}
+3/2 & 3/2 & 1/2 & 1/2\\
+1 & 3 & 1 & 1\\
+1 & 3 & 2 & 1\\
+1/2 & 3/2 & 1/2 & 3/2\\
+\end{tabular}
+\end{center}
+
+Por ejemplo, si \(v_i\) es el número esperado de visitas a C al
+empezar en \(i\), el primer paso da \(v_B=v_E=v_C/2\) y
+\(v_D=v_C\). Al empezar en C se cuenta la visita inicial:
+\(v_C=1+(v_B+v_D+v_E)/3=1+2v_C/3\). De ahí sale la columna de C.
+
+\begin{itemize}
+\item \textbf{(a)} Desde D se entra en C \textbf{3 veces de media}: \(N_{DC}=3\).
+\item \textbf{(b)} La fila de E suma \(1/2+3/2+1/2+3/2=4\) visitas antes de
+la absorción. Se resta la presencia inicial en E porque no es una
+entrada. El resultado es \textbf{3 entradas de media}, sin contar la
+entrada final en A o F.
+\item \textbf{(c)} A solo se alcanza desde B, con probabilidad \(1/2\) cada vez
+que se sale de B. El número de entradas en A solo puede ser 0 o 1,
+así que su media es la probabilidad buscada:
+\(N_{CB}\cdot 1/2=1\cdot 1/2\), es decir, \textbf{50 \%}.
+\item \textbf{(d)} F solo se alcanza desde E, también con probabilidad \(1/2\)
+por visita a E. Desde E, la probabilidad es
+\(N_{EE}\cdot 1/2=(3/2)\cdot(1/2)=3/4\), es decir, \textbf{75 \%}.
+Para este cálculo sí cuenta la visita inicial a E, porque puede
+terminar en una salida directa hacia F.
+
+\newpage
+\end{itemize}
+\section*{Ejercicio 9. La barbería}
+\label{sec:orgf70517c}
+
+Se pide construir la cadena del número de clientes, hallar la
+distribución a los 30 minutos y calcular la distribución a largo
+plazo. Un paso dura 15 minutos. El barbero atiende como máximo a una
+persona por tramo y admite a lo sumo tres en el local: una en el sillón
+y dos en espera.
+\subsection*{(a) Matriz de transición}
+\label{sec:org52778f8}
+
+Se cuentan los clientes al final de cada tramo, después de que termine
+el posible corte y antes de las llegadas del siguiente. Por tanto, los
+estados son 0, 1 y 2. El límite de aforo se aplica a la entrada: las
+llegadas que no caben no se incorporan al local en ese tramo. Nadie
+que haya entrado se va sin atenderse. Se aplica el reparto de llegadas
+del enunciado cualquiera que sea el estado inicial. Si hay algún
+cliente al comenzar o si llega uno al inicio, termina un corte.
+Con \(i\) clientes al comenzar y \(L\) llegadas, quedan
+\(\max(0,\min(3,i+L)-1)\) clientes al final.
+
+\begin{itemize}
+\item Desde 0, con 0 o 1 llegadas quedan 0; con 2 queda 1; con 3 quedan 2.
+\item Desde 1, con 0 llegadas quedan 0; con 1 queda 1; con 2 o 3 quedan 2.
+\item Desde 2, con 0 llegadas queda 1; con al menos una quedan 2.
+\end{itemize}
+
+Se suman las probabilidades de los casos que llevan al mismo estado.
+Por ejemplo, desde 1 se acaba con 2 si llegan 2 o 3 clientes, con
+probabilidad \(0.2+0.1=0.3\). Así se obtiene \(P\):
+
+\begin{center}
+\begin{tabular}{rrrr}
+Desde / hacia & 0 & 1 & 2\\
+\hline
+0 & 0.7 & 0.2 & 0.1\\
+1 & 0.2 & 0.5 & 0.3\\
+2 & 0 & 0.2 & 0.8\\
+\end{tabular}
+\end{center}
+\subsection*{(b) Distribución a los 30 minutos}
+\label{sec:org609df15}
+
+Al abrir, \(d_0=(0.5,0.5,0)\). En 30 minutos transcurren dos pasos:
+
+\[
+d_1=d_0P=(0.45,0.35,0.20),\qquad
+ d_2=d_1P=(0.385,0.305,0.310).
+\]
+
+Por ejemplo, la primera entrada de \(d_2\) es
+\(0.45\cdot0.7+0.35\cdot0.2+0.20\cdot0=0.385\). Las
+probabilidades de encontrar 0, 1 o 2 clientes son, respectivamente,
+\textbf{38,5 \%, 30,5 \% y 31 \%}.
+\subsection*{(c) Distribución a largo plazo}
+\label{sec:orgdbe2cd1}
+
+Desde cualquier estado se puede pasar a 1 y desde 1 se puede pasar a
+cualquiera. Por tanto, \(P^2\) es positiva y la cadena es regular.
+Si \(\pi=(x_0,x_1,x_2)\), las columnas 0 y 2 de \(\pi P=\pi\) dan
+\(0.3x_0=0.2x_1\) y \(0.2x_2=0.1x_0+0.3x_1\). Se obtiene
+\(x_1=3x_0/2\) y \(x_2=11x_0/4\). Al imponer que la suma sea 1:
+
+\[
+\pi=(4/21,6/21,11/21).
+\]
+
+Al cabo de muchas horas, las probabilidades de encontrar 0, 1 o 2
+clientes son aproximadamente \textbf{19,0 \%, 28,6 \% y 52,4 \%}.
+\section*{Comprobación de los cálculos}
+\label{sec:org376a18f}
+
+Las operaciones con matrices se comprobaron en SBCL con fracciones
+exactas. La captura muestra las comprobaciones y los resultados.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\linewidth]{calculos-markov-isac.png}
+\caption{Salida de SBCL para los ejercicios 2, 31 y 9.}
+\end{figure}
+\end{document}

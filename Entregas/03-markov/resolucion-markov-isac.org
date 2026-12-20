@@ -1,17 +1,18 @@
 #+TITLE: Cadenas de Markov: resolución de la entrega
+#+SUBTITLE: SIANI-MNIC
+#+AUTHOR: Isac Añor Santana
 #+LANGUAGE: es
 #+OPTIONS: toc:nil num:nil date:nil
 #+LATEX_HEADER: \usepackage[a4paper,margin=24mm]{geometry}
-
-[[file:enunciado-cadenas-de-markov.org][Enunciados de los ejercicios 2, 31 y 9]]
 
 * Idea básica
 
 En una cadena de Markov, un /estado/ describe la situación actual. La
 probabilidad del siguiente estado depende del actual, no de cómo se
 llegó a él. En la matriz de transición \(P\), la fila \(i\) corresponde
-al estado de partida y la columna \(j\) al de llegada. Cada fila suma
-1. Si \(d\) es el vector fila de probabilidades iniciales, \(dP\) da
+al estado de partida y la columna \(j\) al de llegada.
+Cada fila suma 1.
+Si \(d\) es el vector fila de probabilidades iniciales, \(dP\) da
 las probabilidades tras un paso y \(dP^2\), tras dos.
 
 * Ejercicio 2. Clasificación de las matrices
@@ -33,20 +34,20 @@ es absorbente si existe al menos un estado de este tipo y desde todos
 los demás se puede llegar a alguno de ellos.
 
 #+ATTR_LATEX: :align llp{0.62\linewidth}
-| Apartado | Clase      | Motivo |
-|----------+------------+--------|
-| (a)      | Absorbente | El estado 1 absorbe y desde 2 se llega a 1. |
-| (b)      | Absorbente | Ambos estados absorben. |
-| (c)      | Regular    | Todas las entradas de P son positivas. |
+| Apartado | Clase      | Motivo                                                            |
+|----------+------------+-------------------------------------------------------------------|
+| (a)      | Absorbente | El estado 1 absorbe y desde 2 se llega a 1.                       |
+| (b)      | Absorbente | Ambos estados absorben.                                           |
+| (c)      | Regular    | Todas las entradas de P son positivas.                            |
 | (d)      | Regular    | Los saltos que faltan se hacen por \(1\to3\to2\) y \(3\to2\to1\). |
-| (e)      | Ninguna    | Desde 1 o 3 no se puede llegar a 2, que absorbe. |
-| (f)      | Absorbente | El estado 3 absorbe y se alcanza desde 1 y 2. |
-| (g)      | Regular    | Se puede ir entre 1 y 3 en ambos sentidos pasando por 2. |
-| (h)      | Absorbente | El 3 absorbe: se llega desde 1 y 4, y desde 2 vía 1. |
-| (i)      | Ninguna    | Los grupos {1, 2} y {3, 4} no se comunican. No hay absorción. |
-| (j)      | Regular    | Se llega a 1 en dos pasos como máximo y de 1 a todos en uno. |
-| (k)      | Absorbente | El estado 2 absorbe y se alcanza desde 1, 3 y 4. |
-| (l)      | Ninguna    | Desde 1 o 3 no se puede llegar a 4, que absorbe. |
+| (e)      | Ninguna    | Desde 1 o 3 no se puede llegar a 2, que absorbe.                  |
+| (f)      | Absorbente | El estado 3 absorbe y se alcanza desde 1 y 2.                     |
+| (g)      | Regular    | Se puede ir entre 1 y 3 en ambos sentidos pasando por 2.          |
+| (h)      | Absorbente | El 3 absorbe: se llega desde 1 y 4, y desde 2 vía 1.              |
+| (i)      | Ninguna    | Los grupos {1, 2} y {3, 4} no se comunican. No hay absorción.     |
+| (j)      | Regular    | Se llega a 1 en dos pasos como máximo y de 1 a todos en uno.      |
+| (k)      | Absorbente | El estado 2 absorbe y se alcanza desde 1, 3 y 4.                  |
+| (l)      | Ninguna    | Desde 1 o 3 no se puede llegar a 4, que absorbe.                  |
 
 En (d) y (g) se puede completar cualquier trayecto de un paso con una
 estancia en el mismo estado, de modo que \(P^2\) es positiva. En (j)
@@ -109,6 +110,8 @@ continuación. El mismo cálculo da las de (h) y (k).
   | 3/5 | 11/5 | 2/5 |
   | 2/5 |  4/5 | 8/5 |
 
+\newpage
+
 * Ejercicio 31. La rata en el laberinto
 
 Cada habitación es un estado y atravesar una puerta es un paso. A y
@@ -153,6 +156,7 @@ empezar en \(i\), el primer paso da \(v_B=v_E=v_C/2\) y
   Para este cálculo sí cuenta la visita inicial a E, porque puede
   terminar en una salida directa hacia F.
 
+  \newpage
 * Ejercicio 9. La barbería
 
 Se pide construir la cadena del número de clientes, hallar la
