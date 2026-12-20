@@ -225,6 +225,9 @@ for(int i=0;i<=pasos;++i){
         if(i==pasos)
             cout<<"t="<<t<<" s: temperatura media="<<int2d(Th)(T)/area
                 <<" C; media de salida="<<int1d(Th,2)(T)/alturaSalida<<" C"<<endl;
-        plot(T,fill=true,value=true,viso=niveles,wait=i==pasos,cmm="Temperatura (C), t="+t+" s");
+        // La leyenda de ffglut está fija a la derecha: dejar margen tras la salida.
+        plot(T,fill=true,value=true,viso=niveles,wait=i==pasos,
+             aspectratio=true,bb=[[-0.06,-0.56],[2.50,0.56]],
+             cmm="Temperatura (C), t="+t+" s");
     }
 }
