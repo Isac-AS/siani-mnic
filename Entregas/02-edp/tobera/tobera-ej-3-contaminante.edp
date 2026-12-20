@@ -112,23 +112,34 @@ for(int iter=0;iter<20 && cambio>tolerancia;++iter){
 }
 assert(cambio<=tolerancia);
 
-// ==============================
-// Configuración del transporte del contaminante
-// ==============================
-// La concentración no llega a cero exacto: se busca el primer máximo bajo un umbral.
+// ============================================================
+// Transporte del contaminante
+// ============================================================
+// Se busca el primer instante discreto en que max(C) no supera el umbral.
 real cfl=getARGV("-cfl",0.9), umbral=getARGV("-umbral",1.);
 real tmax=getARGV("-tmax",30.);
+// A: pico inicial de C. r: tasa de decaimiento de primer orden, en 1/s.
 real A=1.e8, r=0.001;
 assert(cfl>0. && cfl<=0.9 && umbral>0. && umbral<A && tmax>0.);
 real D=1.e-5+(0.03-1.6e-5)/0.85; // Difusión efectiva supuesta, en m²/s.
 
-// Mantener el flujo en su malla original. Solo se adapta la del contaminante.
+// ==============================
+// Malla y espacios del transporte
+// ==============================
+// El flujo estacionario se conserva en Th. Solo se adapta Ts, donde c y la
+// velocidad interpolada son P1: un valor por vértice, lineal por triángulo.
+// P0 permite guardar un valor por triángulo para calcular el paso de tiempo.
 mesh Ts=Th;
 fespace Sh(Ts,P1);
 fespace P0h(Ts,P0);
 Sh c, anterior, pie, ux, uy, rapidez, interior, queDibujar;
 
-// c=C/A. El vertido inicial se centra en el punto (1,0.125) del enunciado.
+// ==============================
+// Vertido y refinamiento inicial
+// ==============================
+// Se resuelve c=C/A. El vertido inicial es una gaussiana centrada en (1,0.125).
+// Se adapta dos veces para resolver el pico estrecho y se evalúa de nuevo la
+// gaussiana en cada malla. La entrada de aire limpio tiene c=0.
 func semilla=exp(-1000.*((x-1.)^2+(y-0.125)^2));
 int maxVertices=20000;
 int[int] bordes=[1,2,3,4];
@@ -140,8 +151,12 @@ for(int i=0;i<2;++i){
     c=semilla*(x>1.e-10);
 }
 
-// En triángulos obtusos, corregir la difusión para evitar valores negativos.
-// Se anulan los acoplamientos positivos sin cambiar la suma de cada fila.
+// ==============================
+// Corrección de la matriz de difusión
+// ==============================
+// En algunos triángulos obtusos pueden aparecer acoplamientos positivos fuera
+// de la diagonal. Se anulan por pares y se compensa en la diagonal para mantener
+// la suma de cada fila. Así se evita que esos acoplamientos generen negativos.
 func int limitarDifusion(matrix &K){
     int[int] I,J;
     real[int] valores;
@@ -157,7 +172,13 @@ func int limitarDifusion(matrix &K){
     return 0;
 }
 
-// Entrada de aire limpio (4); no hay flujo difusivo por paredes ni salida.
+// ==============================
+// Forma débil del paso de transporte
+// ==============================
+// M representa la masa; K, la difusión corregida. A K se suma el operador
+// de masa (1/dt) y reacción (r) para formar la matriz B del paso implícito.
+// Entrada (4): c=0. Paredes y salida: flujo difusivo nulo. La advección
+// sí puede arrastrar contaminante por la salida.
 real dt=0.;
 varf masa(f,g)=int2d(Ts,qft=qf1pTlump)(f*g);
 varf difusion(f,g)=int2d(Ts)(D*(dx(f)*dx(g)+dy(f)*dy(g)));
@@ -165,6 +186,11 @@ varf operador(f,g)=int2d(Ts,qft=qf1pTlump)((1./dt+r)*f*g)+on(4,f=0.);
 matrix M,K,B;
 real[int] rhs;
 
+// ==============================
+// Salidas y calendario
+// ==============================
+// El TSV registra extremos nodales de C, paso, Courant y tamaño de malla.
+// Se programa la gráfica cada 0.1 s y la adaptación cada 0.15 s.
 ofstream serie("tobera-ej-3-contaminante.tsv");
 serie.precision(12);
 serie<<"t_s\tdt_s\tCourant\tvertices\tmin_C\tmax_C"<<endl;
@@ -173,21 +199,27 @@ real t=0., tAnterior=0., proximaMalla=0.15, proximaSalida=0.;
 real tasaCfl=0., ultimoDt=0., ultimoCfl=0.;
 int verticesUsados=0;
 bool nuevaMalla=true;
+
+// ==============================
+// Bucle de avance temporal
+// ==============================
 while(true){
     assert(Ts.nv<=maxVertices);
     verticesUsados=max(verticesUsados,Ts.nv);
+    // Comprobar el criterio de parada con C en sus unidades originales.
     real pico=A*c[].max;
     bool fin=pico<=umbral || t>=tmax-1.e-12;
     if(t>=proximaSalida || fin){
         serie<<t<<"\t"<<ultimoDt<<"\t"<<ultimoCfl<<"\t"<<Ts.nv
              <<"\t"<<A*c[].min<<"\t"<<pico<<endl;
         proximaSalida+=0.1;
-        // La escala logarítmica permite ver concentraciones muy pequeñas.
+        // El mínimo de 1.e-9 solo evita log10(0) al dibujar. No modifica c.
         queDibujar=log10(max(c,1.e-9));
         plot(queDibujar,fill=true,value=true,viso=niveles,wait=fin,
              cmm="log10(C/A), t="+t+" s");
     }
     if(fin){
+        // Acotar el cruce entre el último paso por encima y el primero por debajo o igual.
         if(pico<=umbral)
             cout<<"max(C) <= "<<umbral<<" entre t="<<tAnterior<<" y "<<t<<" s"<<endl;
         else
@@ -196,8 +228,12 @@ while(true){
         break;
     }
 
+    // ==============================
+    // Actualización tras el remallado
+    // ==============================
     if(nuevaMalla){
-        // Seguir el flujo interpolado y limitar el paso por la altura menor de cada triángulo.
+        // Interpolar la velocidad fija a Ts y tomar la mayor tasa vmax/h,
+        // con h la altura menor de cada triángulo (2*área/lado mayor).
         ux=u; uy=v; rapidez=sqrt(ux*ux+uy*uy);
         P0h ladoMayor=hTriangle;
         tasaCfl=0.;
@@ -207,12 +243,15 @@ while(true){
             tasaCfl=max(tasaCfl,vmax*ladoMayor[][k]/(2.*Ts[k].area));
         }
         assert(tasaCfl>0.);
+        // Volver a montar los términos que dependen de la malla.
         interior=x>1.e-10;
         M=masa(Sh,Sh);
         K=difusion(Sh,Sh,sym=false);
         limitarDifusion(K);
         rhs.resize(Sh.ndof);
     }
+    // Limitar dt por Courant y acortar el último paso para llegar a tmax.
+    // Solo se vuelve a montar B si cambian la malla o dt.
     real paso=min(cfl/tasaCfl,tmax-t);
     if(nuevaMalla || paso!=dt){
         dt=paso;
@@ -222,9 +261,14 @@ while(true){
         nuevaMalla=false;
     }
 
-    // Mirar aguas arriba; después resolver difusión y reacción implícitas.
+    // ==============================
+    // Advección, difusión y reacción
+    // ==============================
+    // Retroceder dt con el flujo para tomar el valor anterior aguas arriba.
     anterior=c;
     pie=convect([ux,uy],-dt,anterior);
+    // Usar lo transportado como dato del paso implícito. Multiplicar por
+    // interior pone a cero la entrada en el segundo miembro y en la solución.
     rhs=M*pie[];
     rhs=rhs.*interior[];
     rhs/=dt;
@@ -235,7 +279,11 @@ while(true){
     ultimoDt=dt;
     ultimoCfl=dt*tasaCfl;
 
-    // Seguir la nube. El remallado interpola c y no conserva exactamente su integral.
+    // ==============================
+    // Adaptación a la nube de contaminante
+    // ==============================
+    // Normalizar el sensor por su máximo para seguir la forma de la nube aunque
+    // se diluya. Al pasar c a la malla nueva se interpola: su integral puede variar.
     if(t>=proximaMalla && A*c[].max>umbral && t<tmax-1.e-12){
         proximaMalla=t+0.15;
         anterior=c;

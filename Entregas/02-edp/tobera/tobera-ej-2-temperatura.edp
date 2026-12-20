@@ -188,19 +188,16 @@ real[int] exterior=ambiente(0,Sh), rhs(Sh.ndof);
 // ==============================
 // Preparación de las salidas
 // ==============================
-// La serie incluye extremos nodales y medias sobre el dominio y la boca de
-// salida. Se usan los mismos niveles de color para comparar los instantes.
-ofstream serie("tobera-ej-2-temperatura.tsv");
-serie.precision(12);
-serie<<"t_s\tdt_s\tCourant\tmin_C\tmax_C\tmedia_C\tmedia_salida_C"<<endl;
+// Al final se muestran en consola la media sobre toda la tobera y la media
+// sobre la boca de salida. La escala de colores es fija durante la animación.
 real area=int2d(Th)(1.), alturaSalida=int1d(Th,2)(1.);
 real[int] niveles=15.:0.25:25.;
-int cada=ceil(0.25/dt); // Una muestra cada 0.25 s aproximadamente.
+int cada=ceil(0.25/dt); // Un fotograma cada 0.25 s aproximadamente.
 
 // ==============================
 // Avance temporal
 // ==============================
-// En i=0 se registra el estado inicial. En los pasos siguientes se
+// En i=0 se dibuja el estado inicial. En los pasos siguientes se
 // transporta la temperatura anterior y luego se resuelve difusión y Robin.
 for(int i=0;i<=pasos;++i){
     if(i>0){
@@ -219,9 +216,6 @@ for(int i=0;i<=pasos;++i){
         // Recuperar T en grados Celsius antes de dar los resultados.
         T=Tin+theta;
         real t=i*dt;
-        serie<<t<<"\t"<<(i>0 ? dt : 0.)<<"\t"<<(i>0 ? dt*tasaCfl : 0.)
-             <<"\t"<<T[].min<<"\t"<<T[].max<<"\t"<<int2d(Th)(T)/area
-             <<"\t"<<int1d(Th,2)(T)/alturaSalida<<endl;
         if(i==pasos)
             cout<<"t="<<t<<" s: temperatura media="<<int2d(Th)(T)/area
                 <<" C; media de salida="<<int1d(Th,2)(T)/alturaSalida<<" C"<<endl;
