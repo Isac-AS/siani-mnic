@@ -1,0 +1,90 @@
+#+TITLE: Optimización por Monte Carlo
+#+AUTHOR: Isac Añor Santana
+#+LANGUAGE: es
+#+OPTIONS: toc:nil num:nil date:nil
+#+LATEX_CLASS_OPTIONS: [a4paper,10pt]
+#+LATEX_HEADER: \usepackage[margin=20mm]{geometry}
+#+LATEX_HEADER: \usepackage{float}
+#+LATEX_HEADER: \usepackage{babel}
+#+LATEX_HEADER: \babelprovide[import,main]{spanish}
+#+LATEX_HEADER: \AtBeginDocument{\hypersetup{hidelinks}}
+
+En esta [[file:enunciado-monte-carlo.org][práctica]], Monte Carlo consiste en sortear muchos puntos válidos, calcular
+la función que se quiere maximizar o minimizar y conservar el mejor punto
+probado. El resultado es una aproximación. Se compara con el óptimo teórico
+para saber cuánto se acerca.
+
+* Campus: máximo de \(x+y\)
+
+Las restricciones se escriben como \(x^2(x^2-2)\le y\le 0\). Para que exista
+un \(y\) en ese intervalo, hace falta \(|x|\le\sqrt{2}\). Se sortea \(x\)
+entre \(-\sqrt{2}\) y \(\sqrt{2}\), y después se sortea \(y\) entre su límite
+inferior y cero. Así cada pareja cumple las dos restricciones.
+
+Como \(y\le 0\), se cumple \(x+y\le x\le\sqrt{2}\). El punto
+\((\sqrt{2},0)\) cumple ambas restricciones y alcanza ese límite. La
+simulación da \((1{,}414207464;-0{,}000011947)\) y \(f=1{,}414195517\),
+a unos \(1{,}8\times10^{-5}\) del máximo exacto.
+
+* Ejercicio 1: mínimos de Himmelblau
+
+En el cuadrado \([-5,5]^2\), se minimiza
+\[
+f(x,y)=(x^2+y-11)^2+(x+y^2-7)^2.
+\]
+Se hace un sorteo en cada cuadrante (cada combinación de signos de \(x\) e
+\(y\)). Así se obtiene un candidato por zona. Luego se repite el sorteo a
+una distancia de hasta \(0{,}1\) en cada coordenada del mejor punto de la zona,
+sin salir del cuadrante. Se conserva el menor valor de ambos sorteos.
+
+| Signos de \((x,y)\) |          \(x\) |          \(y\) |                   \(f(x,y)\) |
+|---------------------+----------------+----------------+------------------------------|
+| \((+,+)\)           |    \(2{,}999920\) |    \(2{,}000229\) | \(7{,}634\times10^{-7}\) |
+| \((-,+)\)           |   \(-2{,}805215\) |    \(3{,}131765\) | \(8{,}490\times10^{-6}\) |
+| \((-,-)\)           |   \(-3{,}779523\) |   \(-3{,}283386\) | \(3{,}204\times10^{-6}\) |
+| \((+,-)\)           |    \(3{,}584518\) |   \(-1{,}848410\) | \(1{,}424\times10^{-6}\) |
+
+El mínimo exacto es cero: se alcanza cuando se anulan los dos términos al
+cuadrado. Al sustituir \(y=11-x^2\) se obtiene \(x^4-22x^2+x+114=0\).
+El polinomio cambia de signo entre los extremos de cada uno de los intervalos
+\((-3{,}8;-3{,}7)\), \((-2{,}9;-2{,}8)\), \((2{,}9;3{,}1)\) y
+\((3{,}5;3{,}6)\). Como es continuo, pasa por cero en cada intervalo. Al ser
+de grado cuatro, no puede tener más raíces. Los valores correspondientes de
+\(y=11-x^2\) sitúan un mínimo en cada cuadrante. Los cuatro resultados
+de la simulación se acercan a cero.
+
+* Ejercicio 2: máximo de \(xyz\) sobre la esfera
+
+Sortear \(x,y,z\) por separado no permite acertar por azar la igualdad
+\(x^2+y^2+z^2=1\). Se sortean tres números, se les toma el valor absoluto
+y se dividen por la longitud del vector, \(\sqrt{x^2+y^2+z^2}\). Así las
+coordenadas quedan no negativas y la suma de sus cuadrados vale uno.
+
+El producto \(x^2y^2z^2\), con suma fija \(x^2+y^2+z^2=1\), es mayor cuando
+los tres cuadrados son iguales (desigualdad entre las medias aritmética y
+geométrica). Por tanto, \(x=y=z=1/\sqrt{3}\) y el máximo de \(xyz\) es
+\(1/(3\sqrt{3})\approx 0{,}192450090\). La simulación obtiene el punto
+\((0{,}577935282;0{,}576148793;0{,}577964859)\), con \(f=0{,}192448840\),
+a unos \(1{,}25\times10^{-6}\) del máximo. El error en la igualdad es
+\(2{,}22\times10^{-16}\), del orden del redondeo numérico.
+
+#+LATEX: \clearpage
+* Ejecución y capturas
+
+El código comentado está en [[file:monte-carlo-isac.m][monte-carlo-isac.m]]. Se ejecuta en GNU Octave desde
+la carpeta de la entrega:
+
+#+BEGIN_EXAMPLE
+octave -qf monte-carlo-isac.m 200000 42
+#+END_EXAMPLE
+
+El primer argumento fija las muestras por sorteo (200 000). El segundo es la
+semilla (42), un número que permite repetir los mismos sorteos.
+
+#+CAPTION: Entrada: comando y parámetros.
+#+ATTR_LATEX: :width 0.90\linewidth :placement [H]
+[[file:capturas-monte-carlo-isac/entrada.png]]
+
+#+CAPTION: Salida: puntos obtenidos y valores de las tres funciones.
+#+ATTR_LATEX: :width 0.90\linewidth :placement [H]
+[[file:capturas-monte-carlo-isac/salida.png]]
