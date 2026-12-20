@@ -5,10 +5,18 @@
 #+LATEX_CLASS_OPTIONS: [a4paper,11pt]
 #+LATEX_COMPILER: pdflatex
 #+LATEX_HEADER: \usepackage[margin=20mm]{geometry}
-#+LATEX_HEADER: \usepackage{float}
 #+LATEX_HEADER: \usepackage{babel}
 #+LATEX_HEADER: \babelprovide[import,main]{spanish}
 #+LATEX_HEADER: \AtBeginDocument{\hypersetup{hidelinks}}
+
+* Introducción
+
+Los métodos de Monte Carlo usan muestras aleatorias para aproximar resultados
+numéricos. En esta práctica, se sortean puntos que cumplen las restricciones de
+cada problema, se evalúa la función en ellos y se guarda el mejor punto hallado.
+Un mayor número de muestras aumenta la probabilidad de encontrar un punto cerca
+del óptimo, pero no demuestra que se haya alcanzado. Por eso se compara cada
+resultado de la simulación con el óptimo deducido a partir del enunciado.
 
 * Campus. Máximo de \(x+y\)
 
@@ -22,8 +30,6 @@ x^4-2x^2-y\le 0,\qquad y\le 0.
 
 ** Planteamiento. Intervalos para el sorteo
 
-En esta práctica, Monte Carlo consiste en probar muchos puntos al azar,
-evaluar la función en cada punto válido y guardar el mejor valor observado.
 Se llama \(N\) al número de muestras por tanda. El
 [[#ejecucion][anexo de ejecución]] indica el valor de \(N\), la semilla y el comando.
 
@@ -199,11 +205,11 @@ el Campus, ocho para Himmelblau (dos por cuadrante) y una para la esfera.
 Las capturas corresponden a esos argumentos y a la salida del script.
 
 #+CAPTION: Entrada: comando, número de muestras por tanda y semilla.
-#+ATTR_LATEX: :width 0.96\linewidth :placement [H]
+#+ATTR_LATEX: :width 0.96\linewidth :placement [!ht]
 [[file:capturas-monte-carlo-isac/entrada.png]]
 
 #+CAPTION: Salida: puntos seleccionados y valores de las funciones.
-#+ATTR_LATEX: :width 0.96\linewidth :placement [H]
+#+ATTR_LATEX: :width 0.96\linewidth :placement [!ht]
 [[file:capturas-monte-carlo-isac/salida.png]]
 
 ** Comprobar los cuatro ceros de Himmelblau
