@@ -1,0 +1,146 @@
+#+TITLE: Cadenas de Markov: enunciados de la entrega
+#+LANGUAGE: es
+
+Fuente: [[file:enunciado-cadenas-de-markov.pdf][PDF original]].
+
+* Indicaciones de entrega
+
+Realiza los ejercicios 2, 31 y 9, en ese orden. Explica detalladamente
+el contexto teórico de cada ejercicio y presenta su enunciado y su
+resolución con la mayor claridad y el mayor detalle posibles. Si usas
+MATLAB u otro programa para operar con matrices, incluye en el
+documento de entrega capturas de pantalla de los cálculos.
+
+* Ejercicio 2. Matrices de transición
+
+Determina si cada una de las siguientes matrices de transición es
+regular, absorbente o ninguna de las dos. Para las que sean regulares,
+calcula el vector fijo de probabilidades (distribución estacionaria).
+Para las que sean absorbentes, calcula la matriz fundamental.
+
+** (a)
+
+|   1 |   0 |
+| 0.2 | 0.8 |
+
+** (b)
+
+| 1 | 0 |
+| 0 | 1 |
+
+** (c)
+
+| 0.7 | 0.3 |
+| 0.4 | 0.6 |
+
+** (d)
+
+| 0.9 |   0 | 0.1 |
+| 0.6 | 0.2 | 0.2 |
+|   0 | 0.6 | 0.4 |
+
+** (e)
+
+| 0.8 | 0 | 0.2 |
+|   0 | 1 |   0 |
+| 0.9 | 0 | 0.1 |
+
+** (f)
+
+| 0.25 | 0.05 | 0.7 |
+|  0.5 |  0.3 | 0.2 |
+|    0 |    0 |   1 |
+
+** (g)
+
+| 0.8 | 0.2 |   0 |
+| 0.2 | 0.4 | 0.4 |
+|   0 | 0.3 | 0.7 |
+
+** (h)
+
+| 0.4 |   0 | 0.4 | 0.2 |
+| 0.1 | 0.8 |   0 | 0.1 |
+|   0 |   0 |   1 |   0 |
+| 0.2 |   0 | 0.7 | 0.1 |
+
+** (i)
+
+| 0.8 | 0.2 |   0 |   0 |
+| 0.3 | 0.7 |   0 |   0 |
+|   0 |   0 | 0.9 | 0.1 |
+|   0 |   0 | 0.4 | 0.6 |
+
+** (j)
+
+| 0.5 | 0.1 | 0.3 | 0.1 |
+|   1 |   0 |   0 |   0 |
+| 0.2 | 0.1 | 0.7 |   0 |
+|   0 |   0 |   1 |   0 |
+
+** (k)
+
+| 0.2 | 0.3 | 0.4 | 0.1 |
+|   0 |   1 |   0 |   0 |
+| 0.2 | 0.3 | 0.4 | 0.1 |
+| 0.1 | 0.4 | 0.2 | 0.3 |
+
+** (l)
+
+| 0.9 |   0 | 0.1 |   0 |
+| 0.1 | 0.6 | 0.1 | 0.2 |
+| 0.3 |   0 | 0.7 |   0 |
+|   0 |   0 |   0 |   1 |
+
+* Ejercicio 31. La rata en el laberinto
+
+Se suelta una rata en el laberinto de la figura 8.3. La rata recorre
+las habitaciones hasta que entra en una que contiene comida (A o F).
+A partir de ese momento, se queda allí indefinidamente. En cada
+habitación sin comida, todas las puertas de salida son igual de
+probables.
+
+Esquema de las puertas de la figura 8.3 (cada línea indica una puerta):
+
+#+begin_example
+        D
+        |
+A---B---C---E---F
+#+end_example
+
+- (a) Si la rata empieza en D, ¿cuántas veces se espera que entre en C
+  antes de encontrar comida?
+- (b) Si la rata empieza en E, ¿cuál es el número esperado de entradas
+  a habitaciones antes de entrar en A o F?
+- (c) Si la rata empieza en C, ¿cuál es la probabilidad de que encuentre
+  la comida en A?
+- (d) Si la rata empieza en E, ¿cuál es la probabilidad de que encuentre
+  la comida en F?
+
+* Ejercicio 9. La barbería
+
+Un barbero puede cortarle el pelo a una persona cada 15 minutos.
+Trabaja solo en su barbería y nunca descansa si hay clientes
+esperando. Para evitar esperas largas, no permite que haya más de dos
+clientes esperando a la vez. Con esta política, observa que ningún
+cliente se va de la barbería sin cortarse el pelo.
+
+El número de clientes que llegan en cualquier intervalo de 15 minutos
+sigue esta distribución:
+
+| Número de llegadas |   0 |   1 |   2 |   3 | 4 o más |
+|--------------------+-----+-----+-----+-----+---------|
+| Probabilidad       | 0.2 | 0.5 | 0.2 | 0.1 |       0 |
+
+Supón además que, si hay alguna llegada en el intervalo, la primera se
+produce al comienzo del intervalo.
+
+- (a) Usa estos datos para construir la matriz de transición de una
+  cadena de Markov cuyos estados representen el número de clientes en
+  la barbería.
+- (b) Supón que, cuando el barbero llega por la mañana, no hay ningún
+  cliente esperando con probabilidad 0.5, y hay un cliente esperando
+  con probabilidad 0.5. ¿Qué distribución del número de clientes se
+  espera 30 minutos después de abrir la barbería?
+- (c) Después de muchas horas de trabajo, ¿qué distribución aproximada
+  del número de clientes puede esperar el barbero?
