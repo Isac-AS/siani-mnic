@@ -187,16 +187,12 @@ matrix M,K,B;
 real[int] rhs;
 
 // ==============================
-// Salidas y calendario
+// Gráfica y calendario
 // ==============================
-// El TSV registra extremos nodales de C, paso, Courant y tamaño de malla.
 // Se programa la gráfica cada 0.1 s y la adaptación cada 0.15 s.
-ofstream serie("tobera-ej-3-contaminante.tsv");
-serie.precision(12);
-serie<<"t_s\tdt_s\tCourant\tvertices\tmin_C\tmax_C"<<endl;
 real[int] niveles=-9.:0.5:0.;
 real t=0., tAnterior=0., proximaMalla=0.15, proximaSalida=0.;
-real tasaCfl=0., ultimoDt=0., ultimoCfl=0.;
+real tasaCfl=0.;
 int verticesUsados=0;
 bool nuevaMalla=true;
 
@@ -210,8 +206,6 @@ while(true){
     real pico=A*c[].max;
     bool fin=pico<=umbral || t>=tmax-1.e-12;
     if(t>=proximaSalida || fin){
-        serie<<t<<"\t"<<ultimoDt<<"\t"<<ultimoCfl<<"\t"<<Ts.nv
-             <<"\t"<<A*c[].min<<"\t"<<pico<<endl;
         proximaSalida+=0.1;
         // El mínimo de 1.e-9 solo evita log10(0) al dibujar. No modifica c.
         queDibujar=log10(max(c,1.e-9));
@@ -276,8 +270,6 @@ while(true){
     c=c*interior;
     tAnterior=t;
     t+=dt;
-    ultimoDt=dt;
-    ultimoCfl=dt*tasaCfl;
 
     // ==============================
     // Adaptación a la nube de contaminante
