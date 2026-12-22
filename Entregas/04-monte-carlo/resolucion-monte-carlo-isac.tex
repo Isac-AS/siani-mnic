@@ -1,0 +1,267 @@
+% Created 2026-12-20 Sun 17:53
+% Intended LaTeX compiler: pdflatex
+\documentclass[a4paper,11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{longtable}
+\usepackage{wrapfig}
+\usepackage{rotating}
+\usepackage[normalem]{ulem}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{capt-of}
+\usepackage{hyperref}
+\usepackage[margin=20mm]{geometry}
+\usepackage{babel}
+\babelprovide[import,main]{spanish}
+\AtBeginDocument{\hypersetup{hidelinks}}
+\author{Isac Añor Santana}
+\date{}
+\title{Optimización por Monte Carlo}
+\hypersetup{
+ pdfauthor={Isac Añor Santana},
+ pdftitle={Optimización por Monte Carlo},
+ pdfkeywords={},
+ pdfsubject={},
+ pdfcreator={},
+ pdflang={Spanish}}
+\begin{document}
+
+\maketitle
+\section*{Introducción}
+\label{sec:orgf71f9ea}
+
+Los métodos de Monte Carlo usan muestras aleatorias para aproximar resultados
+numéricos. En esta práctica, se sortean puntos que cumplen las restricciones de
+cada problema, se evalúa la función en ellos y se guarda el mejor punto hallado.
+Un mayor número de muestras aumenta la probabilidad de encontrar un punto cerca
+del óptimo, pero no demuestra que se haya alcanzado. Por eso se compara cada
+resultado de la simulación con el óptimo deducido a partir del enunciado.
+\section*{Campus. Máximo de \(x+y\)}
+\label{sec:orge33059f}
+
+\subsection*{Enunciado}
+\label{sec:orge531132}
+
+Encontrar por simulación Monte Carlo el máximo global de \(f(x,y)=x+y\),
+donde \(x\) e \(y\) son números reales sujetos a
+\[
+x^4-2x^2-y\le 0,\qquad y\le 0.
+\]
+\subsection*{Planteamiento. Primero se elige \(x\), después \(y\)}
+\label{sec:org8ead97e}
+
+Al despejar \(y\) de la primera desigualdad queda \(y\ge x^4-2x^2\).
+Junto con \(y\le0\), esto da el intervalo \([L(x),0]\), donde
+\(L(x)=x^2(x^2-2)\). Para que el intervalo no esté vacío, se necesita \(L(x)\le0\).
+Si \(x^2\le2\), el primer factor es no negativo y el segundo no positivo;
+si \(x^2>2\), ambos son positivos. Por tanto, \(x\) puede tomar cualquier valor
+de \([-\sqrt{2},\sqrt{2}]\), pero el intervalo de \(y\) cambia con \(x\).
+Por ejemplo, si \(x=1\), se puede tomar \(-1\le y\le0\).
+\subsection*{Desarrollo. Sorteo y selección}
+\label{sec:org686ccc9}
+
+Para generar un punto, se sortean dos números uniformes \(u,v\) entre 0 y 1:
+
+\begin{enumerate}
+\item Se toma \(x=\sqrt{2}(2u-1)\). Al variar \(u\) de 0 a 1, se recorre el
+intervalo permitido de \(x\).
+\item Se toma \(y=vL(x)\). Con \(v=0\) se obtiene \(y=0\) y con \(v=1\),
+\(y=L(x)\). Los demás valores quedan entre los dos extremos. Por ejemplo,
+para \(x=1\) y \(v=0.5\) se obtiene \(y=-0.5\).
+\end{enumerate}
+
+Se generan \(N\) puntos por tanda y se elige el de mayor \(x+y\). El comando
+para ejecutar \texttt{campus.m} y su salida se muestran en el
+\hyperref[sec:org87639f0]{anexo de ejecución}.
+\subsection*{Óptimo teórico}
+\label{sec:orgc452124}
+
+De \(y\le0\) y \(x\le\sqrt{2}\) se deduce \(x+y\le x\le\sqrt{2}\).
+En \((\sqrt{2},0)\), el límite inferior es \(L(\sqrt{2})=0\), de modo que
+el punto es válido y alcanza la cota. El máximo exacto es \(\sqrt{2}\).
+\subsection*{Respuesta. Resultado de la simulación}
+\label{sec:org40bd595}
+
+El mejor punto del sorteo fue aproximadamente \((1.414207464,-0.000011947)\),
+con \(f_{\mathrm{MC}}=1.414195517\) según la salida del script. La diferencia
+\(\sqrt{2}-f_{\mathrm{MC}}\approx1.805\times10^{-5}\) mide lo que le falta al
+valor de la función para alcanzar el máximo exacto, no la distancia entre los puntos.
+
+\clearpage
+\section*{Ejercicio 1. Mínimos de Himmelblau}
+\label{sec:org05cfcf5}
+
+\subsection*{Enunciado}
+\label{sec:org5e16209}
+
+Localizar mediante Monte Carlo los cuatro puntos donde se alcanza el mínimo
+global de
+\[
+f(x,y)=(x^2+y-11)^2+(x+y^2-7)^2,\qquad -5\le x\le5,\quad -5\le y\le5.
+\]
+\subsection*{Planteamiento. Una búsqueda por cuadrante}
+\label{sec:org37229e7}
+
+Si se guarda un solo punto de todo el cuadrado, se pierde la información
+sobre los otros mínimos. Se divide el dominio en cuatro cuadrantes según
+los signos de \(x\) e \(y\) y se guarda un candidato por cuadrante.
+\subsection*{Desarrollo. Sorteo inicial y refinamiento}
+\label{sec:org3ef66a1}
+
+\begin{enumerate}
+\item En cada cuadrante se generan \(N\) puntos tomando cada coordenada
+de forma uniforme entre sus límites. Para una coordenada con intervalo
+\([a,b]\), se usa \(a+(b-a)u\), con \(u\) uniforme entre 0 y 1. Por ejemplo,
+en C2 se toma \(x\) entre \(-5\) y 0 e \(y\) entre 0 y 5. Así el punto
+pertenece al cuadrante y cumple los límites del enunciado. Se calcula
+\(f\) en todos los puntos y se guarda el de menor valor con \texttt{min}.
+\item Alrededor del mejor punto de cada cuadrante se hace otra tanda de \(N\)
+muestras. Si \(m\) es una coordenada de ese punto, se sortea entre
+\(\max(a,m-0.1)\) y \(\min(b,m+0.1)\). Al recortar así ambos intervalos,
+los nuevos puntos también son válidos. Solo se sustituye el primer
+candidato si la segunda tanda da un valor menor de \(f\).
+\end{enumerate}
+\subsection*{Óptimo teórico}
+\label{sec:orgb8a5b37}
+
+Como \(f\) es una suma de cuadrados, no puede bajar de cero. Vale cero
+si \(x^2+y-11=0\) y \(x+y^2-7=0\) a la vez. Al despejar \(y=11-x^2\) de
+la primera ecuación y sustituirlo en la segunda, queda
+\[
+x+(11-x^2)^2-7=0\qquad\Longleftrightarrow\qquad
+P(x)=x^4-22x^2+x+114=0.
+\]
+En el \hyperref[sec:orgacd70f3]{anexo de los cuatro ceros} se comprueba que \(P\) cambia de signo en
+cuatro intervalos separados. Por continuidad hay al menos una raíz en
+cada intervalo. Como el grado es cuatro, no puede haber más. Al recuperar
+\(y=11-x^2\) se obtiene un punto válido en cada cuadrante. Por ejemplo,
+\(x=3\) da \(y=2\) y ambos cuadrados se anulan. El mínimo global exacto es 0.
+\subsection*{Respuesta. Puntos obtenidos}
+\label{sec:orgef694f9}
+
+\begin{center}
+\begin{tabular}{lrrl}
+Cuadrante (signos de \(x,y\)) & \(x\) & \(y\) & \(f_{\mathrm{MC}}=f(x,y)\)\\
+\hline
+C1 \((+,+)\) & 2.999980680 & 1.999851150 & \(4.480\times10^{-7}\)\\
+C2 \((-,+)\) & -2.805112625 & 3.131394758 & \(2.736\times10^{-7}\)\\
+C3 \((-,-)\) & -3.779338733 & -3.283056139 & \(8.955\times10^{-7}\)\\
+C4 \((+,-)\) & 3.584397437 & -1.848257399 & \(3.293\times10^{-7}\)\\
+\end{tabular}
+\end{center}
+
+Cada fila aproxima uno de los cuatro puntos. Como el mínimo exacto es 0,
+la última columna mide el error en el valor de la función, no el error en las
+coordenadas. La salida de \texttt{himmelblau.m} está en el \hyperref[sec:org87639f0]{anexo de ejecución}.
+
+\clearpage
+\section*{Ejercicio 2. Máximo de \(xyz\) sobre la esfera}
+\label{sec:org798106e}
+
+\subsection*{Enunciado}
+\label{sec:org2e98858}
+
+Encontrar por simulación Monte Carlo el máximo de \(f(x,y,z)=xyz\),
+sujeto a \(x^2+y^2+z^2=1\) y \(x,y,z\ge0\).
+\subsection*{Planteamiento. Puntos que ya cumplen la igualdad}
+\label{sec:org86154de}
+
+Al sortear tres coordenadas continuas por separado, la probabilidad de
+acertar exactamente \(x^2+y^2+z^2=1\) es cero. En lugar de rechazar puntos,
+se ajusta la longitud de cada vector a 1.
+\subsection*{Desarrollo. Normalización y selección}
+\label{sec:org5471c1a}
+
+Se generan \(N\) ternas con \texttt{randn}. Cada número se sortea con distribución
+normal de media 0 y desviación típica 1. Se toman sus valores absolutos,
+que se llaman \(a,b,c\). Se calcula la longitud \(r=\sqrt{a^2+b^2+c^2}\).
+Si \(r=0\), se descarta la terna para no dividir por cero. En otro caso,
+se toma \((x,y,z)=(a/r,b/r,c/r)\). Las coordenadas son no negativas y
+\[
+x^2+y^2+z^2=\frac{a^2+b^2+c^2}{r^2}=1.
+\]
+Por ejemplo, la terna \((1,2,2)\) tiene longitud 3 y se convierte en
+\((1/3,2/3,2/3)\). Se calcula \(xyz\) en cada punto válido y se conserva
+el mayor producto con \texttt{max}.
+\subsection*{Óptimo teórico}
+\label{sec:org06de5e9}
+
+La media geométrica de los tres cuadrados no supera a su media aritmética:
+\[
+\sqrt[3]{x^2y^2z^2}\le\frac{x^2+y^2+z^2}{3}=\frac{1}{3}.
+\]
+Como \(xyz\ge0\), al elevar al cubo y tomar la raíz cuadrada se obtiene
+\(xyz\le1/(3\sqrt{3})\). La igualdad se da cuando los tres cuadrados son
+iguales. Como suman 1 y las coordenadas no son negativas, el máximo se
+alcanza en \(x=y=z=1/\sqrt{3}\).
+\subsection*{Respuesta. Resultado de la simulación}
+\label{sec:orgc0364a2}
+
+\begin{center}
+\begin{tabular}{lllll}
+Punto & \(x\) & \(y\) & \(z\) & \(f(x,y,z)\)\\
+\hline
+Óptimo exacto & \(1/\sqrt{3}\) & \(1/\sqrt{3}\) & \(1/\sqrt{3}\) & \(1/(3\sqrt{3})\)\\
+Mejor punto probado & 0.577935282 & 0.576148793 & 0.577964859 & 0.192448840\\
+\end{tabular}
+\end{center}
+
+La salida de \texttt{esfera.m} se recoge en el \hyperref[sec:org87639f0]{anexo de ejecución}.
+
+\begin{itemize}
+\item \textbf{Error en el máximo:} \(1/(3\sqrt{3})-f_{\mathrm{MC}}\approx1.250\times10^{-6}\).
+Mide cuánto le faltó al producto encontrado para alcanzar el máximo.
+\item \textbf{Residuo de la igualdad:} \(\lvert x^2+y^2+z^2-1\rvert\approx2.22\times10^{-16}\).
+Mide cuánto se aparta de 1 la suma de los cuadrados antes de redondear las
+coordenadas. Es del orden del redondeo de máquina y no mide el error en el producto.
+\end{itemize}
+
+\clearpage
+\section*{Anexo. Ejecución y comprobaciones}
+\label{sec:orgde20553}
+
+\subsection*{Reproducir la simulación}
+\label{sec:org87639f0}
+Desde la carpeta de la entrega se puede ejecutar cada fichero por separado
+con GNU Octave 11.3.0, por ejemplo, con \texttt{octave -qf campus.m}. El comando de
+la primera captura ejecuta los tres en orden. Cada fichero inicializa su
+propia semilla (42) y usa \(N=200\,000\) puntos por tanda. Se hace una tanda
+para el Campus, dos por cuadrante para Himmelblau y una para la esfera.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.96\linewidth]{capturas-monte-carlo-isac/entrada.png}
+\caption{Entrada: ejecución de \texttt{campus.m}, \texttt{himmelblau.m} y \texttt{esfera.m}.}
+\end{figure}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.96\linewidth]{capturas-monte-carlo-isac/salida.png}
+\caption{Salida: puntos seleccionados y valores de las funciones.}
+\end{figure}
+\subsection*{Comprobar los cuatro ceros de Himmelblau}
+\label{sec:orgacd70f3}
+Para acotar una raíz, se evalúa \(P\) en los extremos \(a,b\) del intervalo.
+Por ejemplo, \(P(3.5)=3.5^4-22\cdot3.5^2+3.5+114=-1.9375\).
+
+\begin{center}
+\begin{tabular}{lrrrr}
+Cuadrante & \(a\) & \(b\) & \(P(a)\) & \(P(b)\)\\
+\hline
+C1 & 2.9 & 3.1 & 2.6081 & -1.9679\\
+C2 & -2.9 & -2.8 & -3.1919 & 0.1856\\
+C3 & -3.8 & -3.7 & 1.0336 & -3.4639\\
+C4 & 3.5 & 3.6 & -1.9375 & 0.4416\\
+\end{tabular}
+\end{center}
+
+Los signos de \(P(a)\) y \(P(b)\) son opuestos en cada fila. Todos los
+intervalos quedan dentro de \([-5,5]\). En C1 y C2 se cumple
+\(\lvert x\rvert<\sqrt{11}\), por lo que \(y=11-x^2>0\); en C3 y C4,
+\(\lvert x\rvert>\sqrt{11}\) y \(y<0\). Como \(2.8\le\lvert x\rvert\le3.8\),
+también se cumple \(-3.44\le y\le3.16\). Así las cuatro raíces dan
+puntos dentro del cuadrado, uno por cuadrante.
+\end{document}
